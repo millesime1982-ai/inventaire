@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="theme-color" content="#f4f6f9">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <title>Inventaire V200</title>
 <style>
 :root { --petrol: #35515a; --petrol-2: #294852; --teal: #0f5c5e; --line: #d8dee2; --soft: #f4f6f7; --blue: #eef7ff; --text: #1f2a30; --muted: #6c7b82; --danger: #b42318; --ok: #18794e; --amber: #9a6700; }
@@ -149,7 +149,7 @@ main { padding: 10px 12px 40px; max-width: 760px; margin: 0 auto; }
 .drag-handle:active { background: #dcebed; }
 .product-admin-name { min-width: 0; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .product-admin-row>select { width: 100%; min-width: 0; height: 38px; border: 1px solid #cbd4d8; border-radius: 7px; background: #fff; padding: 0 6px; }
-.product-admin-row.drag-over { box-shadow: inset 0 3px #0f5c5e; }
+.product-admin-row.drag-over { box-shadow: inset 0 3px #1e3a5f; }
 .product-admin-row:last-child { border-bottom: 0; }
 .admin-actions { display: flex; gap: 5px; justify-content: flex-end; }
 .category-admin-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #edf0f1; }
@@ -428,7 +428,7 @@ body:not(.inventory-mode) .header-summary { display: none; }
 .before-cell { cursor: pointer; }
 .before-cell .before-chip { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; padding: 0; gap: 0; }
 .before-cell .before-base, .before-cell .before-calc { text-align: center; margin: 0 auto; }
-.before-cell:focus-visible { outline: 2px solid #146b70; outline-offset: -3px; }
+.before-cell:focus-visible { outline: 2px solid #1e3a5f; outline-offset: -3px; }
 /* Pavé des mouvements : sous les deux colonnes, dans la fenêtre. */
 #movementOverlay #numpad { position: static; display: none; width: 100%; padding: 9px 0 0; margin-top: 10px; border-top: 1px solid #d8dee2; background: transparent; box-shadow: none; }
 #movementOverlay #numpad.open { display: block; }
@@ -649,8 +649,8 @@ body:not(.inventory-mode) #adminButton{margin-left:0}
 .header{background:var(--navy);border-color:var(--navy)}
 
 /* ===== Police ===== */
-html,body,button,input,select{font-family:'Inter','Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
-body{-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+html,body,button,input,select{font-family:'IBM Plex Sans','Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+body{-webkit-font-smoothing:antialiased;letter-spacing:0}
 .count-input,.before-base,.calc-total,.calc-detail,.sales-mini,.pump-old,.pump-meta,.numpad-screen,.chip-progress,#pelletSummary,#gasSummary{font-variant-numeric:tabular-nums}
 .sheet-head{letter-spacing:.06em}
 /* ===== Retour et menu admin ===== */
@@ -718,11 +718,173 @@ body.dark .pump-group .pump-fuel{background:#141f2d;border-top-color:#22324a}
 .pump-group .fuel-badge{white-space:nowrap;overflow:hidden}
 .pump-group .fuel-badge small{display:none}
 [data-confirm-sale]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+
+/* ===== Résumé du jour (bouton 📊) ===== */
+.header-summary .compact-day{display:none!important}
+body.inventory-mode .header{grid-template-columns:minmax(0,1fr) 42px 42px 42px}
+body.inventory-mode #statsButton{grid-column:2;grid-row:1}
+body.inventory-mode #searchButton{grid-column:3;grid-row:1}
+body.inventory-mode #adminButton{grid-column:4;grid-row:1}
+#statsButton{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+body:not(.inventory-mode) #statsButton{order:2;margin-left:auto}
+body:not(.inventory-mode) #searchButton{margin-left:0}
+.stats-view{display:grid;gap:10px;margin-top:6px}
+.stats-block{border:1px solid var(--navy-line);border-radius:10px;padding:8px 12px}
+.stats-block h3{margin:2px 0 6px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:#6a7f99}
+.stats-line{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid #eef1f5;font-size:15px;color:#1b2a3d}
+.stats-line:first-of-type{border-top:0}
+.stats-line b{font-variant-numeric:tabular-nums;font-size:16px}
+.stats-line.big b{font-size:21px;color:var(--orange-dark)}
+.stats-line span{display:flex;align-items:center;gap:8px}
+.fuel-dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.fuel-dot-diesel{background:#f0c419}.fuel-dot-95{background:#5cc27a}.fuel-dot-98{background:#126c45}
+.stats-note{margin-top:6px;font-size:12px;color:#9a6700}
+
+/* ===== Mouvements : boutons − / + et fenêtre simplifiée ===== */
+.mv-wrap{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:5px;width:100%}
+.mv-btn{width:34px;height:34px;padding:0;border-radius:50%;border:1.5px solid;font-size:22px;font-weight:700;line-height:1;display:grid;place-items:center}
+.mv-minus{background:#fff4f2;border-color:#efb3ab;color:#b42318}
+.mv-plus{background:#edf8f1;border-color:#9fd3b2;color:#18794e}
+.mv-btn:active{transform:scale(.9)}
+.before-cell{padding:4px 4px!important}
+.before-cell .before-chip{min-width:0}
+@media(max-width:620px){.mv-wrap{grid-template-columns:28px minmax(0,1fr) 28px;gap:2px}.mv-btn{width:28px;height:28px;font-size:18px}}
+.movement-dialog{width:min(480px,100%)}
+.mv-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.mv-kind{height:52px;border-radius:10px;border:2px solid #d5dde6;background:#fff;color:#6a7f99;font-size:17px;font-weight:800}
+.mv-kind.add.selected{background:#18794e;border-color:#18794e;color:#fff}
+.mv-kind.remove.selected{background:#b42318;border-color:#b42318;color:#fff}
+.mv-preview{text-align:center;font-size:18px;color:#52667c;min-height:30px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.mv-preview b{font-size:22px;color:#1b2a3d}
+.mv-preview .mv-next{color:#18794e}
+.mv-is-withdrawal .mv-preview .mv-next{color:#b42318}
+.mv-arrow{margin:0 6px;color:#9aabbf}
+.mv-bad{color:#b42318;font-weight:800}
+.mv-qty{width:100%;height:52px;border:2px solid #9fd3b2;border-radius:10px;text-align:center;font-size:26px;font-weight:800;color:#1b2a3d}
+.mv-is-withdrawal .mv-qty{border-color:#efb3ab}
+#movementSave{width:100%;min-height:48px;margin-top:10px;font-size:16px}
+#movementSave:disabled{opacity:.45}
+#movementOverlay .movement-history-title{margin-top:14px}
+#movementHistory .movement-item{grid-template-columns:minmax(0,1fr) auto;font-size:14px}
+#movementHistory .movement-item b{font-size:16px}
+#movementHistory .movement-item small{color:#7a898f;margin-left:4px}
+.mv-empty{padding:10px 2px;color:#7a898f}
+
+/* Colonne « stock du jour » plus large pour les boutons − / + et le détail des mouvements. */
+.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 236px 150px}
+@media(max-width:620px){.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 170px 104px}}
+@media(max-width:460px){.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 140px 92px}}
+.before-cell .before-chip.move-out,.before-cell .before-chip.move-in,.before-cell .before-chip.move-both{padding:2px 3px;overflow:hidden}
+.before-chip .calc-detail{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
+.before-chip .calc-total{font-size:21px}
+.mv-qty::placeholder{font-size:16px;font-weight:600;color:#a3b1bf}
+
+/* ===== Ligne d'article : stock sous le nom, boutons − / +, case Compté ===== */
+.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 104px 150px}
+.sheet-head span:nth-child(2){font-size:10px}
+.name-cell{align-items:center}
+.name-block{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+.name-block strong{flex:none!important}
+.stock-line{font-size:14px;color:#52656d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.stock-line b{color:#1b2a3d;font-size:15px}
+.stock-line .move-add,.stock-line .move-remove{font-weight:700}
+.mv-cell{display:flex;align-items:center;justify-content:center;gap:10px}
+.mv-cell .mv-btn{width:40px;height:40px;font-size:24px}
+@media(max-width:620px){.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 80px 104px}.mv-cell{gap:4px}.mv-cell .mv-btn{width:34px;height:34px;font-size:20px}.stock-line{font-size:12px}}
+@media(max-width:460px){.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 70px 90px}.mv-cell .mv-btn{width:30px;height:30px}}
+
+/* ===== Colonne Vendu à droite ===== */
+.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 104px 132px 84px}
+.sheet-head span:nth-child(2){font-size:15px}
+.count-with-sales{height:auto!important;justify-content:center!important}
+.sheet-row>.cell.sold-col{display:flex;align-items:center;justify-content:center;padding:0 6px}
+.sold-col .sales-mini{height:auto!important;margin:0!important;font-size:22px!important;font-weight:800;color:#1b2a3d;text-align:center;white-space:nowrap}
+.sold-col .sales-mini.surplus{color:#a65d00;font-size:16px!important}
+@media(max-width:620px){.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 80px 96px 56px}.sold-col .sales-mini{font-size:17px!important}}
+@media(max-width:460px){.sheet-head,.sheet-row{grid-template-columns:minmax(0,1fr) 70px 84px 48px}}
+/* ===== Pavé : ⌫ (appui long = tout effacer), ‹ Préc., Suivant ===== */
+.numpad-grid [data-np-key="*"]{grid-area:1/4}
+.numpad-grid [data-np-key="-"]{grid-area:2/4}
+.numpad-grid [data-np-key="+"]{grid-area:3/4}
+.numpad-grid [data-np-key="="]{grid-area:4/3/5/5}
+.numpad-grid [data-np-key="⌫"]{grid-area:1/5}
+.numpad-grid [data-np-key="prev"]{grid-area:2/5;height:52px}
+.numpad-grid [data-np-key="enter"]{grid-area:3/5/5/6}
+.numpad-grid .prev{background:var(--navy-soft);color:var(--navy);border-color:var(--navy-line);font-size:17px}
+.numpad-grid .backspace.flash{background:#fde2dd;color:#b42318}
+@media(max-height:620px){.numpad-grid [data-np-key="prev"]{height:40px}}
+#movementOverlay .numpad-grid [data-np-key="prev"]{height:43px}
+
+/* ===== Fenêtre des mouvements simplifiée ===== */
+.mv-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:4px}
+.mv-head h2{grid-column:2;margin:0!important;text-align:center}
+.mv-close{grid-column:3;width:40px;height:40px;border:0;border-radius:50%;background:#eef2f6;color:#52667c;font-size:18px;justify-self:end}
+#movementOverlay .numpad-top,#movementOverlay [data-np-key="prev"],#movementOverlay [data-np-key="enter"]{display:none!important}
+#movementOverlay #numpad{border-top:0;margin-top:8px;padding-top:0}
+#movementOverlay .numpad-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#movementOverlay .numpad-grid [data-np-key="⌫"]{grid-area:1/4}
+#movementOverlay .numpad-grid [data-np-key="*"]{grid-area:2/4}
+#movementOverlay .numpad-grid [data-np-key="-"]{grid-area:3/4}
+#movementOverlay .numpad-grid [data-np-key="+"]{grid-area:4/4}
+#movementOverlay .numpad-grid [data-np-key="="]{grid-area:4/3}
+#movementOverlay .numpad-grid [data-np-key="0"]{grid-area:4/1/5/3}
+#movementOverlay .mv-preview{margin-bottom:4px}
+#movementSave{min-height:54px;font-size:18px}
+#movementHistory .movement-item{padding:5px 0}
+.mv-icon{width:40px;min-width:40px!important;height:36px!important;font-size:17px!important;padding:0!important}
+.mv-del{color:#b42318}
+
+/* ===== Thème G : blanc et bleu roi ===== */
+:root{--navy:#1d4ed8;--navy-dark:#1e40af;--navy-soft:#eef3ff;--navy-line:#c9d6f2;--orange:#1d4ed8;--orange-dark:#1e40af}
+.header,body.inventory-mode .header{background:#fff;border:1px solid #e3e8f2;border-bottom:3px solid #1d4ed8;box-shadow:0 3px 10px rgba(29,78,216,.08)}
+.header-title,body.inventory-mode .header-title{color:#1d4ed8}
+.header-title time{color:#7b879c}
+.header-summary{border-top-color:#eef1f6}
+#adminButton,#searchButton,#statsButton{background:#fff;border-color:#c9d6f2;color:#1d4ed8}
+#finishInventoryButton,#finishInventoryButton.primary{background:#eef3ff;border-color:#eef3ff;color:#1d4ed8}
+#closeDayButton{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#closeDayButton:active{background:#1e40af}
+.sheet-row.active{background:#e8efff!important}
+.sheet-row.active:before{background:#1d4ed8}
+.name-cell strong,.name-block strong{color:#1a2233}
+.stock-line b,.sold-col .sales-mini{color:#1a2233}
+.sold-col .sales-mini.surplus{color:#a65d00}
+.category-chips .pump-chip{border-color:#c9d6f2}
+.stats-line.big b{color:#1d4ed8}
+.admin-ico{background:#eef3ff}
+.page-nav strong,.dialog h2{color:#1a2233}
+
+/* ===== Thème I : gris perle et marine ===== */
+:root{--navy:#172554;--navy-dark:#0f1a3d;--navy-soft:#e8ecf4;--navy-line:#cdd4e0;--orange:#172554;--orange-dark:#0f1a3d}
+html,body,main{background:#f4f6f9}
+.header,body.inventory-mode .header{background:#f4f6f9;border:0;border-bottom:1px solid #d5dbe5;border-radius:0;box-shadow:none}
+.header-title,body.inventory-mode .header-title{color:#172554}
+.header-title time{color:#64708a}
+.header-summary{border-top-color:#e1e6ee}
+#adminButton,#searchButton,#statsButton{background:#fff;border-color:#cdd4e0;color:#172554}
+#finishInventoryButton,#finishInventoryButton.primary{background:#fff;border:1px solid #cdd4e0;color:#172554}
+#closeDayButton{background:#172554;border-color:#172554;color:#fff}
+#closeDayButton:active{background:#0f1a3d}
+body.inventory-mode #categoryMenu{background:#f4f6f9;border-bottom-color:#dde2ea;box-shadow:none}
+.category-chips button{background:#fff;border-color:#cdd4e0;color:#172554}
+.category-chips button.active,.category-chips .pump-chip.active{background:#172554;border-color:#172554;color:#fff}
+.sheet{background:#fff;border-color:#d5dbe5}
+.sheet-head{background:#e8ecf4;color:#172554}
+.sheet-row{background:#fff}
+.sheet-row:nth-child(odd):not(.active):not(.warning){background:#fafbfc}
+.sheet-row.active{background:#e8ecf4!important}
+.sheet-row.active:before{background:#172554}
+.name-cell strong,.name-block strong,.stock-line b,.sold-col .sales-mini{color:#172554}
+.pump-group,.admin-menu,.card{background:#fff}
+.back{background:#fff}
+.stats-line.big b{color:#172554}
+#numpad{background:#eef1f5}
 </style>
 </head>
 <body class="inventory-mode">
 <header class="header no-print">
   <div class="header-title">Inventaire <time id="headerDate"></time></div>
+  <button class="icon-btn" id="statsButton" aria-label="Résumé du jour" title="Résumé du jour"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
   <button class="icon-btn" id="searchButton" aria-label="Rechercher un article" title="Rechercher"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
   <button class="icon-btn" id="adminButton" aria-label="Administration" title="Administration">⚙</button>
   <div class="summary compact-summary header-summary">
@@ -753,17 +915,11 @@ body.dark .pump-group .pump-fuel{background:#141f2d;border-top-color:#22324a}
     <h4 class="admin-group-title">Journée</h4>
     <div class="admin-menu">
       <button class="admin-row" data-admin="history"><i class="admin-ico">📅</i><span><b>Historique</b><small>Voir ou réimprimer les 30 derniers jours</small></span><span class="admin-go">›</span></button>
-      <button class="admin-row" id="adminPrintButton"><i class="admin-ico">🖨️</i><span><b>Imprimer</b><small>Imprimer l’inventaire d’aujourd’hui</small></span><span class="admin-go">›</span></button>
       <button class="admin-row" id="reopenAdminButton"><i class="admin-ico">↩️</i><span><b>Revenir au comptage</b><small>Seulement avant toute vente ou mouvement après validation</small></span><span class="admin-go">›</span></button>
     </div>
     <h4 class="admin-group-title">Articles</h4>
     <div class="admin-menu">
       <button class="admin-row" data-admin="products"><i class="admin-ico">📦</i><span><b>Produits et catégories</b><small>Ajouter, renommer, classer, stocks de départ</small></span><span class="admin-go">›</span></button>
-    </div>
-    <h4 class="admin-group-title">Affichage</h4>
-    <div class="admin-menu">
-      <button class="admin-row" id="nightModeButton" role="switch"><i class="admin-ico">🌙</i><span><b>Mode nuit</b><small id="nightModeInfo">Désactivé</small></span><span class="switch" id="nightSwitch"></span></button>
-      <button class="admin-row" id="textSizeButton" role="switch"><i class="admin-ico">🔠</i><span><b>Grand texte</b><small id="textSizeInfo">Normale</small></span><span class="switch" id="textSwitch"></span></button>
     </div>
     <h4 class="admin-group-title">Sécurité des données</h4>
     <div class="admin-menu">
@@ -836,21 +992,17 @@ body.dark .pump-group .pump-fuel{background:#141f2d;border-top-color:#22324a}
 </div>
 <div class="overlay" id="movementOverlay" aria-hidden="true">
   <div class="dialog movement-dialog">
-    <h2 id="movementTitle">Mouvement</h2>
+    <div class="mv-head"><h2 id="movementTitle">Mouvement</h2><button type="button" class="mv-close" id="movementCancel" aria-label="Fermer">✕</button></div>
     <p id="movementStockInfo" style="display:none" aria-hidden="true"></p>
-    <div class="movement-columns">
-      <section class="movement-column withdrawal-column">
-        <label><input aria-label="Quantité à retirer" id="movementRemoveQty" placeholder="Quantité retirée" data-numpad="dialog" inputmode="none" autocomplete="off"></label>
-        <button class="btn movement-submit remove-submit" id="movementRemoveSave">Valider le retrait</button>
-        <div class="movement-list" id="movementRemoveHistory"></div>
-      </section>
-      <section class="movement-column delivery-column">
-        <label><input aria-label="Quantité à ajouter" id="movementAddQty" placeholder="Quantité livrée" data-numpad="dialog" inputmode="none" autocomplete="off"></label>
-        <button class="btn movement-submit add-submit" id="movementAddSave">Valider la livraison</button>
-        <div class="movement-list" id="movementAddHistory"></div>
-      </section>
+    <div class="mv-toggle" role="radiogroup" aria-label="Type de mouvement">
+      <button type="button" class="mv-kind add" data-kind="delivery" role="radio">＋ Livraison</button>
+      <button type="button" class="mv-kind remove" data-kind="withdrawal" role="radio">− Retrait</button>
     </div>
-    <div class="dialog-actions"><button class="btn" id="movementCancel">Fermer</button></div>
+    <div class="mv-preview" id="mvPreview"></div>
+    <input aria-label="Quantité" id="movementQty" class="mv-qty" placeholder="Quantité" data-numpad="dialog" inputmode="none" autocomplete="off">
+    <button class="btn movement-submit" id="movementSave">Valider</button>
+    <div class="movement-history-title">Mouvements du jour</div>
+    <div class="movement-list" id="movementHistory"></div>
   </div>
 </div>
 <div class="overlay" id="postSaleOverlay" aria-hidden="true">
@@ -1419,7 +1571,7 @@ function beforeHtml(p) {
   // Le stock du jour lui-même ouvre les mouvements, sans symbole ±.
   const s = stockState(p);
   const tone = s.delivery && s.withdrawal ? 'move-both' : s.delivery ? 'move-in' : s.withdrawal ? 'move-out' : '';
-  return `<span class="before-chip ${tone}">${beforeContent(p)}</span>`;
+  return `<span class="mv-wrap"><button type="button" class="mv-btn mv-minus" data-mv="withdrawal" aria-label="Retrait ${esc(p.name)}">−</button><span class="before-chip ${tone}">${beforeContent(p)}</span><button type="button" class="mv-btn mv-plus" data-mv="delivery" aria-label="Livraison ${esc(p.name)}">+</button></span>`;
 }
 
 function beforeContent(p) {
@@ -1452,8 +1604,18 @@ function fuelBadge(name) {
 
 function soldLabelText(st) {
   if (st.counted === null) return '';
-  if (st.surplus) return `Écart +${compact(Math.abs(st.sold))}`;
-  return `Vendu ${compact(st.sold)}${st.bigSale ? ' ⚠' : ''}`
+  if (st.surplus) return `⚠ +${compact(Math.abs(st.sold))}`;
+  return compact(st.sold)
+}
+
+// Ligne sous le nom : « Stock 38 · +10 livré · −9 retiré = 39 ».
+function stockLineHtml(p) {
+  const s = stockState(p);
+  if (!s.delivery && !s.withdrawal) return `Stock <b>${compact(s.previous)}</b>`;
+  const parts = [`Stock ${compact(s.previous)}`];
+  if (s.delivery) parts.push(`<span class="move-add">+${compact(s.delivery)} livré</span>`);
+  if (s.withdrawal) parts.push(`<span class="move-remove">−${compact(s.withdrawal)} retiré</span>`);
+  return parts.join(' · ') + ` = <b>${compact(s.available)}</b>`
 }
 
 function stockRowHtml(p) {
@@ -1464,15 +1626,16 @@ function stockRowHtml(p) {
   const soldLabel = soldLabelText(st), alert = st.surplus || st.bigSale;
   return [
     `<div class="sheet-row ${p.id === activeProductId ? 'active' : ''} ${alert ? 'warning' : ''}" data-product-row="${esc(p.id)}">`,
-    `<div class="cell name-cell"><span class="warn">${alert ? '⚠' : ''}</span><strong>${esc(p.name)}</strong></div>`,
-    `<div class="cell before-cell" data-movement="${esc(p.id)}" role="button" tabindex="0" aria-label="Livraisons et retraits pour ${esc(p.name)}">${beforeHtml(p)}</div>`,
-    `<div class="cell"><span class="count-with-sales">${stockCell}<small class="sales-mini ${alert ? 'surplus' : ''}" ${st.bigSale ? `data-confirm-sale="${esc(p.id)}"` : ''}>${soldLabel}</small></span></div>`,
+    `<div class="cell name-cell"><span class="warn">${alert ? '⚠' : ''}</span><span class="name-block"><strong>${esc(p.name)}</strong><small class="stock-line">${stockLineHtml(p)}</small></span></div>`,
+    `<div class="cell mv-cell"><button type="button" class="mv-btn mv-minus" data-movement="${esc(p.id)}" data-mv="withdrawal" aria-label="Retrait ${esc(p.name)}">−</button><button type="button" class="mv-btn mv-plus" data-movement="${esc(p.id)}" data-mv="delivery" aria-label="Livraison ${esc(p.name)}">+</button></div>`,
+    `<div class="cell"><span class="count-with-sales">${stockCell}</span></div>`,
+    `<div class="cell sold-col"><span class="sales-mini ${alert ? 'surplus' : ''}" title="${st.surplus ? 'Écart : compté plus que le stock' : 'Vendu'}">${soldLabel}</span></div>`,
     '</div>'
   ].join('')
 }
 
 function stockSheetHtml(stocks) {
-  const columns = ['ARTICLE', 'STOCK DU JOUR', db.day.serviceFinished ? 'STOCK ACTUEL' : 'COMPTÉ'];
+  const columns = ['ARTICLE', '±', db.day.serviceFinished ? 'STOCK ACTUEL' : 'COMPTÉ', 'VENDU'];
   return `<div class="sheet"><div class="sheet-head">${columns.map(c => `<span>${c}</span>`).join('')}</div>${stocks.map(stockRowHtml).join('')}</div>`
 }
 
@@ -1741,27 +1904,60 @@ function guidedStep(id) {
 /* =========================
    MOUVEMENTS
    ========================= */
-function openMovement(id) {
+function openMovement(id, kind = null) {
   const p = productById(id);
   if (!p) return;
-  movementContext = {id, kind: 'delivery'};
+  if (!kind) {
+    kind = 'delivery';
+    try { kind = localStorage.getItem(STORAGE_KEY + '-movement-side') || 'delivery' } catch {}
+  }
+  movementContext = {id, kind};
   $('#movementTitle').textContent = p.name;
-  $('#movementRemoveQty').value = '';
-  $('#movementAddQty').value = '';
+  $('#movementQty').value = '';
+  setMovementKind(kind);
   renderMovementDialog();
   openOverlay($('#movementOverlay'));
-  // Le pavé est visible immédiatement, sans toucher à un champ.
-  // Retrait sélectionné par défaut ; toucher Livraison change la destination.
-  let side = 'withdrawal';
-  try { side = localStorage.getItem(STORAGE_KEY + '-movement-side') || 'withdrawal' } catch {}
-  openNumpad(side === 'delivery' ? $('#movementAddQty') : $('#movementRemoveQty'));
+  openNumpad($('#movementQty'));
+}
+
+// Stock de référence pour l'aperçu : disponible avant comptage, stock réel après.
+function movementBase(p) {
+  const st = stockState(p);
+  return number(db.day.serviceFinished || st.counted !== null ? st.current : st.available)
+}
+
+function setMovementKind(kind) {
+  movementContext.kind = kind;
+  $$('#movementOverlay .mv-kind').forEach(b => {
+    const on = b.dataset.kind === kind;
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-checked', String(on))
+  });
+  $('#movementOverlay .movement-dialog').classList.toggle('mv-is-withdrawal', kind === 'withdrawal');
+  updateMovementPreview()
+}
+
+function updateMovementPreview() {
+  const p = productById(movementContext.id);
+  if (!p) return;
+  const kind = movementContext.kind, qty = number($('#movementQty').value), base = movementBase(p);
+  const next = kind === 'delivery' ? base + qty : base - qty;
+  const tooMuch = kind === 'withdrawal' && qty > base;
+  $('#mvPreview').innerHTML = tooMuch
+    ? `<span class="mv-bad">Seulement ${compact(Math.max(0, base))} en stock</span>`
+    : `Stock <b>${compact(base)}</b> <span class="mv-arrow">→</span> <b class="mv-next">${compact(next)}</b>`;
+  const save = $('#movementSave');
+  save.textContent = (kind === 'delivery' ? 'Valider la livraison' : 'Valider le retrait') + (qty > 0 ? ` de ${compact(qty)}` : '');
+  save.classList.toggle('add-submit', kind === 'delivery');
+  save.classList.toggle('remove-submit', kind === 'withdrawal');
+  save.disabled = tooMuch
 }
 
 const timeLabel = ts => new Date(ts || Date.now()).toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'});
 
 function movementItemHtml(m) {
   const key = `${m.kind}|${esc(m.id)}`;
-  return `<div class="movement-item ${m.kind === 'delivery' ? 'add' : 'remove'}"><span>${m.kind === 'delivery' ? '+' : '−'}${compact(m.value)} <small>${timeLabel(m.ts)}</small></span><span class="movement-actions"><button class="btn small" data-edit-movement="${key}">Modifier</button><button class="btn small" data-delete-movement="${key}">Supprimer</button></span></div>`
+  return `<div class="movement-item ${m.kind === 'delivery' ? 'add' : 'remove'}"><span><b>${m.kind === 'delivery' ? '+' : '−'}${compact(m.value)}</b> ${m.kind === 'delivery' ? 'livraison' : 'retrait'} <small>${timeLabel(m.ts)}</small></span><span class="movement-actions"><button class="btn small mv-icon" data-edit-movement="${key}" aria-label="Modifier">✎</button><button class="btn small mv-icon mv-del" data-delete-movement="${key}" aria-label="Supprimer">🗑</button></span></div>`
 }
 
 function movementStockInfo(st) {
@@ -1774,10 +1970,9 @@ function renderMovementDialog() {
   const p = productById(movementContext.id);
   if (!p) return;
   $('#movementStockInfo').textContent = movementStockInfo(stockState(p));
-  for (const [kind, target] of [['withdrawal', '#movementRemoveHistory'], ['delivery', '#movementAddHistory']]) {
-    const items = movementList(kind, p.id).map(m => ({...m, kind})).sort((a,b) => number(b.ts)-number(a.ts));
-    $(target).innerHTML = items.length ? items.map(movementItemHtml).join('') : '<div style="padding:9px;color:#78888f">Aucun mouvement</div>';
-  }
+  const items = ['delivery', 'withdrawal'].flatMap(kind => movementList(kind, p.id).map(m => ({...m, kind}))).sort((a, b) => number(b.ts) - number(a.ts));
+  $('#movementHistory').innerHTML = items.length ? items.map(movementItemHtml).join('') : '<div class="mv-empty">Aucun mouvement aujourd’hui</div>';
+  updateMovementPreview()
 }
 
 // Quantité maximale qu'on peut retirer : le stock disponible (ou le stock actuel après validation).
@@ -1812,7 +2007,7 @@ function removeMovement(kind, productId, movementId) {
 
 function saveMovement(kind) {
   const id = movementContext.id;
-  const input = kind === 'delivery' ? $('#movementAddQty') : $('#movementRemoveQty');
+  const input = $('#movementQty');
   const value = number(input.value);
   if (value <= 0) { input.focus(); return; }
   if (kind === 'withdrawal') {
@@ -2023,10 +2218,10 @@ const hasOperator = s => /[+\-*/]/.test(s);
 
 function buildNumpad() {
   np.el = $('#numpad');
-  const layout = ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', 'C', '0', '⌫', '+'];
+  const layout = ['7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '⌫'];
   const label = k => k === '/' ? '÷' : k === '*' ? '×' : k === '-' ? '−' : k;
   const cls = k => NP_OPS.includes(k) ? 'operator' : k === 'C' ? 'clear' : k === '⌫' ? 'backspace' : '';
-  $('#numpadGrid').innerHTML = layout.map(k => `<button type="button" class="${cls(k)}" data-np-key="${k}">${label(k)}</button>`).join('') + '<button type="button" class="equals" data-np-key="=">=</button><button type="button" class="enter" id="numpadEnter" data-np-key="enter">OK</button>';
+  $('#numpadGrid').innerHTML = layout.map(k => `<button type="button" class="${cls(k)}" data-np-key="${k}">${label(k)}</button>`).join('') + '<button type="button" class="equals" data-np-key="=">=</button><button type="button" class="prev" id="numpadPrev" data-np-key="prev">‹ Préc.</button><button type="button" class="enter" id="numpadEnter" data-np-key="enter">OK</button>';
 }
 
 function numpadLabel(t) {
@@ -2053,7 +2248,10 @@ function numpadRender() {
   const guess = pp && !hasOperator(np.expr) ? pumpExpand(pp, np.expr) : null;
   $('#numpadResult').textContent = r !== null ? '= ' + compact(Math.max(0, Math.round(r))) : guess !== null ? '→ ' + fmtIndex(guess) : '';
   $('#numpadLabel').textContent = numpadLabel(np.target);
-  $('#numpadEnter').textContent = np.target?.dataset.numpad === 'count' ? 'Suivant ›' : 'OK';
+  if (np.target?.id === 'movementQty') updateMovementPreview();
+  const pv = $('#numpadPrev');
+  if (pv) pv.style.visibility = np.target?.dataset.numpad === 'count' ? 'visible' : 'hidden';
+  $('#numpadEnter').textContent = np.target?.dataset.numpad === 'count' ? 'Suivant ›' : np.target?.id === 'movementQty' ? 'Valider' : 'OK';
 }
 
 function numpadReveal(el) {
@@ -2071,7 +2269,7 @@ function openNumpad(input) {
   np.target = input;
   const movementDialog = input.closest('#movementOverlay .movement-dialog');
   if (movementDialog) {
-    movementDialog.querySelector('.movement-columns').after(np.el);
+    movementDialog.querySelector('#movementQty').after(np.el);
   } else if (np.el.parentElement !== document.body) {
     document.body.appendChild(np.el);
   }
@@ -2146,8 +2344,8 @@ function numpadEnter() {
   numpadWrite();
   numpadRender();
   const mode = t.dataset.numpad;
-  if (t.id === 'movementRemoveQty' || t.id === 'movementAddQty') {
-    saveMovement(t.id === 'movementRemoveQty' ? 'withdrawal' : 'delivery');
+  if (t.id === 'movementQty') {
+    saveMovement(movementContext.kind);
     return;
   }
   if (mode === 'init') {
@@ -2162,6 +2360,19 @@ function numpadEnter() {
   if (mode === 'count' && np.target === t) closeNumpad();
 }
 
+// Revenir à l'article précédent (enregistre d'abord la case en cours).
+function numpadPrev() {
+  const t = np.target;
+  if (!t || t.dataset.numpad !== 'count') return;
+  if (!numpadResolve()) return;
+  np.fresh = false;
+  numpadWrite();
+  commitCount(t);
+  const inputs = $$('[data-count]'), prev = inputs[inputs.indexOf(t) - 1];
+  if (prev) activateCountInput(prev, {select: true, scroll: true});
+  else toast('Premier article de la liste')
+}
+
 function numpadKey(k) {
   if (!np.open || !np.target) return;
   if (k === 'close') {
@@ -2170,6 +2381,10 @@ function numpadKey(k) {
   }
   if (k === 'enter') {
     numpadEnter();
+    return
+  }
+  if (k === 'prev') {
+    numpadPrev();
     return
   }
   if (k === 'C') {
@@ -2216,9 +2431,26 @@ document.addEventListener('input', e => {
   }
 });
 $('#numpad').addEventListener('mousedown', e => e.preventDefault());
+let npLongTimer = null, npLongDone = false;
+$('#numpad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-np-key="⌫"]');
+  npLongDone = false;
+  clearTimeout(npLongTimer);
+  if (!b) return;
+  npLongTimer = setTimeout(() => {
+    npLongDone = true;
+    numpadKey('C');
+    navigator.vibrate?.(25);
+    b.classList.add('flash');
+    setTimeout(() => b.classList.remove('flash'), 250)
+  }, 550)
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('#numpad').addEventListener(ev, () => clearTimeout(npLongTimer)));
 $('#numpad').addEventListener('click', e => {
   const b = e.target.closest('[data-np-key]');
-  if (b) numpadKey(b.dataset.npKey)
+  if (!b) return;
+  if (npLongDone && b.dataset.npKey === '⌫') { npLongDone = false; return }
+  numpadKey(b.dataset.npKey)
 });
 window.addEventListener('resize', () => {
   if (np.open) syncNumpadHeight()
@@ -2356,14 +2588,14 @@ function reportHtml(day = db.day, products = db.products) {
 
 const PRINT_CSS = [
   '@page{margin:8mm}',
-  'body{font-family:Arial,sans-serif;margin:0;color:#1f2a30}',
+  'body{font-family:"IBM Plex Sans",Arial,sans-serif;margin:0;color:#1f2a30}',
   '.print-page{break-after:page;page-break-after:always}',
   '.print-page:last-child{break-after:auto;page-break-after:auto}',
-  'h1{font-size:14pt;margin:0 0 5mm;color:#1e3a5f}',
+  'h1{font-size:14pt;margin:0 0 5mm;color:#172554}',
   'table{width:100%;border-collapse:collapse;font-size:7.2pt;table-layout:fixed}',
   'th,td{border:1px solid #bfc9ce;padding:1.2mm;text-align:center}',
   'th:first-child,td:first-child{text-align:left}',
-  'th{background:#e8eef6;color:#1e3a5f}',
+  'th{background:#e8ecf4;color:#172554}',
   '.stock-page h1{font-size:11pt;margin:0 0 2mm}',
   '.stock-table{font-size:5.8pt}',
   '.stock-table tr{height:4.15mm;break-inside:avoid;page-break-inside:avoid}',
@@ -2738,7 +2970,7 @@ $('#inventoryContent').addEventListener('keydown', e => {
   if (e.target.matches('[data-count]')) handleCountKeydown(e)
 });
 $('#inventoryContent').addEventListener('keydown', e => {
-  const cell = e.target.closest('.before-cell[data-movement]');
+  const cell = e.target.closest('.stock-line[data-movement]');
   if (cell && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     openMovement(cell.dataset.movement);
@@ -2766,7 +2998,8 @@ $('#inventoryContent').addEventListener('click', e => {
   if (cs) { confirmBigSale(cs.dataset.confirmSale); return }
   const mv = e.target.closest('[data-movement]');
   if (mv) {
-    openMovement(mv.dataset.movement);
+    const kb = e.target.closest('[data-mv]');
+    openMovement(mv.dataset.movement, kb ? kb.dataset.mv : null);
     return
   }
   const current = e.target.closest('[data-post-current]');
@@ -2790,13 +3023,12 @@ $('#inventoryContent').addEventListener('click', e => {
     activateCountInput(input, {select: true})
   }
 });
-$('#movementAddSave').addEventListener('click', () => saveMovement('delivery'));
-$('#movementRemoveSave').addEventListener('click', () => saveMovement('withdrawal'));
+$('#movementSave').addEventListener('click', () => saveMovement(movementContext.kind));
+$$('#movementOverlay .mv-kind').forEach(b => b.addEventListener('click', () => { setMovementKind(b.dataset.kind); if (np.target !== $('#movementQty')) openNumpad($('#movementQty')) }));
+$('#movementQty').addEventListener('input', updateMovementPreview);
 $('#movementCancel').addEventListener('click', () => {closeNumpad(); closeOverlay($('#movementOverlay'))});
-for (const [id, kind] of [['movementAddQty','delivery'],['movementRemoveQty','withdrawal']]) {
-  $('#'+id).addEventListener('keydown', e => {if (e.key === 'Enter') saveMovement(kind)});
-}
-for (const selector of ['#movementAddHistory','#movementRemoveHistory']) {
+$('#movementQty').addEventListener('keydown', e => {if (e.key === 'Enter') saveMovement(movementContext.kind)});
+for (const selector of ['#movementHistory']) {
   $(selector).addEventListener('click', e => {
     const a = e.target.closest('[data-edit-movement]');
     if (a) editMovement(a.dataset.editMovement);
@@ -2819,7 +3051,6 @@ $('#postSaleOverlay').addEventListener('click', e => {
   if (e.target === $('#postSaleOverlay')) closeOverlay($('#postSaleOverlay'))
 });
 $('#reopenAdminButton').addEventListener('click', reopenInventory);
-$('#adminPrintButton').addEventListener('click', () => printSnapshot({data: db.day, products: db.products}));
 $('#closeDayButton').addEventListener('click', requestCloseDay);
 const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function openSearch() {
@@ -2838,6 +3069,43 @@ function openSearch() {
   setTimeout(() => input.focus(), 80);
 }
 $('#searchButton').addEventListener('click', openSearch);
+
+// Résumé du jour : pellets, gaz et litres par carburant.
+function openStats() {
+  const isPellet = p => String(p.category || '').trim().toLowerCase() === 'pellets' || String(p.name || '').trim().toLowerCase().startsWith('pellet ');
+  const pelletBags = sumPositiveSold(activeStocks().filter(isPellet));
+  const pallets = pelletBags / 65;
+  const gas = positiveSoldForCategory('Gaz');
+  const pumps = db.products.filter(p => p.active !== false && p.type === 'pump');
+  const liters = {diesel: 0, '95': 0, '98': 0, camion: 0};
+  let entered = 0;
+  pumps.forEach(p => {
+    const st = pumpState(p);
+    if (st.status !== 'empty') entered++;
+    if (st.status !== 'ok') return;
+    if (p.name === 'P Camion') liters.camion += st.sold; else liters[fuelKind(p.name)] += st.sold
+  });
+  const total = liters.diesel + liters['95'] + liters['98'] + liters.camion;
+  const line = (label, value, cls = '') => `<div class="stats-line ${cls}"><span>${label}</span><b>${value}</b></div>`;
+  const html = [
+    '<div class="stats-block"><h3>Pellets</h3>',
+    line('Sacs vendus', compact(pelletBags)),
+    line('Palettes (65 sacs)', compact(pallets), 'big'),
+    '</div><div class="stats-block"><h3>Gaz</h3>',
+    line('Bouteilles vendues', compact(gas), 'big'),
+    '</div>',
+    pumps.length ? ['<div class="stats-block"><h3>Carburants</h3>',
+      line('<i class="fuel-dot fuel-dot-diesel"></i>Diesel', compact(liters.diesel) + ' L'),
+      line('<i class="fuel-dot fuel-dot-95"></i>SP95', compact(liters['95']) + ' L'),
+      line('<i class="fuel-dot fuel-dot-98"></i>SP98', compact(liters['98']) + ' L'),
+      pumps.some(p => p.name === 'P Camion') ? line('<i class="fuel-dot fuel-dot-diesel"></i>Camion', compact(liters.camion) + ' L') : '',
+      line('Total', compact(total) + ' L', 'big'),
+      entered < pumps.length ? `<div class="stats-note">${entered} index sur ${pumps.length} saisis — total partiel</div>` : '',
+      '</div>'].join('') : ''
+  ].join('');
+  genericDialog({title: 'Résumé du jour — ' + formatDate(db.day.date), html: `<div class="stats-view">${html}</div>`, cancel: false, okText: 'Fermer'})
+}
+$('#statsButton').addEventListener('click', openStats);
 $('#adminButton').addEventListener('click', () => { renderBackupInfo(); if (!$('#adminPanel').classList.contains('active')) navigate('admin') });
 $$('[data-nav]').forEach(b => b.addEventListener('click', () => { renderBackupInfo(); goBack() }));
 $$('[data-admin]').forEach(b => b.addEventListener('click', () => {
@@ -2853,15 +3121,9 @@ const PREF_KEY = STORAGE_KEY + '-display';
 function displayPrefs() { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {} } catch { return {} } }
 function applyDisplayPrefs() {
   const d = displayPrefs();
-  document.body.classList.toggle('dark', !!d.dark);
-  document.body.classList.toggle('large-text', !!d.large);
-  $('#nightModeInfo').textContent = d.dark ? 'Activé — fond sombre' : 'Désactivé';
-  $('#textSizeInfo').textContent = d.large ? 'Activé — texte agrandi' : 'Désactivé';
-  $('#nightSwitch')?.classList.toggle('on', !!d.dark);
-  $('#textSwitch')?.classList.toggle('on', !!d.large);
-  $('#nightModeButton')?.setAttribute('aria-checked', String(!!d.dark));
-  $('#textSizeButton')?.setAttribute('aria-checked', String(!!d.large));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d.dark ? '#0f1722' : '#1e3a5f');
+  document.body.classList.remove('dark'); // mode nuit retiré
+  document.body.classList.remove('large-text'); // grand texte retiré
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f4f6f9');
   syncStickyCategoryOffset();
 }
 function toggleDisplayPref(key) {
@@ -2869,8 +3131,6 @@ function toggleDisplayPref(key) {
   try { localStorage.setItem(PREF_KEY, JSON.stringify(d)) } catch {}
   applyDisplayPrefs()
 }
-$('#nightModeButton').addEventListener('click', () => toggleDisplayPref('dark'));
-$('#textSizeButton').addEventListener('click', () => toggleDisplayPref('large'));
 $('#undoButton').addEventListener('click', () => {
   const fn = undoBar.fn; undoBar.fn = null;
   $('#undoBar').classList.remove('show');
