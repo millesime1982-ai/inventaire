@@ -717,6 +717,7 @@ body.dark .pump-group .pump-fuel{background:#141f2d;border-top-color:#22324a}
 @media(max-width:480px){.pump-group .pump-fuel{grid-template-columns:74px minmax(0,1fr) 120px 76px;gap:6px}.pump-group .fuel-badge{font-size:11px}.pump-group .pump-entry input{font-size:16px}}
 .pump-group .fuel-badge{white-space:nowrap;overflow:hidden}
 .pump-group .fuel-badge small{display:none}
+[data-confirm-sale]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 </style>
 </head>
 <body class="inventory-mode">
@@ -736,7 +737,7 @@ body.dark .pump-group .pump-fuel{background:#141f2d;border-top-color:#22324a}
       </div>
     </div>
   </div>
-  <div class="day-progress" aria-live="polite"><div class="day-progress-bar"><span id="dayProgressFill"></span></div><small id="dayProgressText"></small></div>
+  
 </header>
 <main>
   <section id="inventoryPanel" class="panel active">
@@ -911,7 +912,7 @@ const RETENTION_DAYS = 30;
 // Alertes anti-faute de frappe (modifiables ici).
 const PUMP_ALERT_LITERS = 5000;   // litres vendus par pompe et par jour au-delà desquels on demande de vérifier
 const BIG_SALE_MIN = 10;          // vente minimale pour déclencher l'alerte « vente anormale »
-const BIG_SALE_RATIO = 0.5;       // alerte si la vente dépasse la moitié du stock disponible
+const BIG_SALE_RATIO = 0.7;       // alerte si la vente dépasse 70 % du stock disponible
 const LAST_BACKUP_KEY = STORAGE_KEY + '-last-backup';
 const DEFAULT_CATEGORIES = ['Pellets', 'Gaz', 'Charbon de bois et bûches', 'Charbon de chauffage', 'Additifs', 'Autres'];
 // Articles et index de départ (stock « avant » / ancien index de chaque pompe).
@@ -1043,6 +1044,7 @@ function newDay(date = today()) {
     serviceFinished: false,
     serviceFinishedAt: null,
     postSales: {},
+    confirmedSales: {},
     postMovement: {delivery: {}, withdrawal: {}},
     finishMovement: {delivery: {}, withdrawal: {}}
   }
@@ -1076,7 +1078,7 @@ function normalizeMovementBox(box) {
 function normalizeDay(day) {
   const d = day && typeof day === 'object' && !Array.isArray(day) ? clone(day) : newDay();
   d.date = /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')) ? String(d.date) : today();
-  for (const key of ['counts', 'countBaseline', 'countMovementIds', 'delivery', 'withdrawal', 'postSales']) d[key] = plainMap(d[key]);
+  for (const key of ['counts', 'countBaseline', 'countMovementIds', 'delivery', 'withdrawal', 'postSales', 'confirmedSales']) d[key] = plainMap(d[key]);
   for (const key of ['movementHistory', 'postMovement', 'finishMovement']) d[key] = normalizeMovementBox(d[key]);
   if (typeof d.serviceFinished !== 'boolean') d.serviceFinished = false;
   if (!('serviceFinishedAt' in d)) d.serviceFinishedAt = null;
@@ -1249,7 +1251,8 @@ function stockState(p, day = db.day) {
   const postAdd = delivery - baseAdd, postRemove = withdrawal - baseRemove;
   const sold = counted === null ? null : previous + baseAdd - baseRemove - counted + postSold;
   const current = counted === null ? null : counted + postAdd - postRemove - postSold;
-  const bigSale = sold !== null && sold >= BIG_SALE_MIN && sold > available * BIG_SALE_RATIO;
+  const confirmed = day.confirmedSales && day.confirmedSales[p.id] !== undefined && number(day.confirmedSales[p.id]) === sold;
+  const bigSale = false; // alerte « vente anormale » retirée à la demande
   return {previous, delivery, withdrawal, available, counted, sold, current, postAdd, postRemove, postSold, surplus: sold !== null && sold < 0, bigSale};
 }
 
@@ -1269,7 +1272,7 @@ function pumpState(p, day = db.day) {
   const raw = day.counts?.[p.id];
   if (raw === undefined || raw === null || String(raw).trim() === '') return {status: 'empty', sold: null};
   const current = number(raw), previous = number(p.prev), sold = current - previous;
-  return sold < 0 ? {status: 'lower', current, previous, sold: null} : {status: 'ok', current, previous, sold, high: sold > PUMP_ALERT_LITERS}
+  return sold < 0 ? {status: 'lower', current, previous, sold: null} : {status: 'ok', current, previous, sold, high: false}
 }
 
 function soldValue(p, day = db.day) {
@@ -1463,7 +1466,7 @@ function stockRowHtml(p) {
     `<div class="sheet-row ${p.id === activeProductId ? 'active' : ''} ${alert ? 'warning' : ''}" data-product-row="${esc(p.id)}">`,
     `<div class="cell name-cell"><span class="warn">${alert ? '⚠' : ''}</span><strong>${esc(p.name)}</strong></div>`,
     `<div class="cell before-cell" data-movement="${esc(p.id)}" role="button" tabindex="0" aria-label="Livraisons et retraits pour ${esc(p.name)}">${beforeHtml(p)}</div>`,
-    `<div class="cell"><span class="count-with-sales">${stockCell}<small class="sales-mini ${alert ? 'surplus' : ''}">${soldLabel}</small></span></div>`,
+    `<div class="cell"><span class="count-with-sales">${stockCell}<small class="sales-mini ${alert ? 'surplus' : ''}" ${st.bigSale ? `data-confirm-sale="${esc(p.id)}"` : ''}>${soldLabel}</small></span></div>`,
     '</div>'
   ].join('')
 }
@@ -1542,8 +1545,7 @@ function updateCategoryProgress() {
     const span = b.querySelector('.chip-progress');
     if (!span) return;
     const done = list.filter(filled).length;
-    span.textContent = list.length ? `${done}/${list.length}` : '';
-    b.classList.toggle('done', list.length > 0 && done === list.length)
+    span.textContent = '';
   })
 }
 
@@ -1636,9 +1638,11 @@ function refreshCountDisplay(id) {
       const sold = row.querySelector('.sales-mini'), warn = row.querySelector('.warn');
       if (sold) {
         sold.textContent = soldLabelText(s);
-        sold.classList.toggle('surplus', alert)
+        sold.classList.toggle('surplus', alert);
+        if (s.bigSale) sold.dataset.confirmSale = id; else delete sold.dataset.confirmSale
       }
-      if (warn) warn.textContent = alert ? '⚠' : ''
+      if (warn) warn.textContent = alert ? '⚠' : '';
+      if (!s.bigSale && !s.surplus && row.classList.contains('warning')) row.classList.remove('warning')
     }
   }
   renderSummary();
@@ -2740,7 +2744,26 @@ $('#inventoryContent').addEventListener('keydown', e => {
     openMovement(cell.dataset.movement);
   }
 });
+// Toucher « Vendu X ⚠ » : confirmer qu'une grosse vente est correcte.
+async function confirmBigSale(id) {
+  const p = productById(id);
+  if (!p) return;
+  const st = stockState(p);
+  if (!st.bigSale) return;
+  const ok = await genericDialog({title: p.name, text: `Vente de ${compact(st.sold)} sur ${compact(st.available)} disponibles.\n\nLe comptage est-il correct ?`, okText: '✓ Oui, c’est correct', cancelText: 'Non, je corrige'});
+  if (ok) {
+    db.day.confirmedSales[id] = st.sold;
+    save();
+    refreshCountDisplay(id);
+    toast('✓ Vente confirmée')
+  } else {
+    activateCountInput($(`[data-count="${CSS.escape(id)}"]`), {select: true})
+  }
+}
+
 $('#inventoryContent').addEventListener('click', e => {
+  const cs = e.target.closest('[data-confirm-sale]');
+  if (cs) { confirmBigSale(cs.dataset.confirmSale); return }
   const mv = e.target.closest('[data-movement]');
   if (mv) {
     openMovement(mv.dataset.movement);
