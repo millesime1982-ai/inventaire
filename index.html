@@ -93,7 +93,9 @@ header{position:sticky;top:0;z-index:40;background:var(--page);border-bottom:1px
 .cols-recv{grid-template-columns:minmax(0,1fr) 120px 140px}
 .cols-pump{grid-template-columns:96px minmax(0,1fr) 190px 110px}
 .name{min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 0}
-.name b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name .nm{display:flex;align-items:center;gap:6px;min-width:0}
+.name .nm .mchip{flex:0 0 auto}
+.name b{min-width:0;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .name small{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:13px;line-height:1.35;color:var(--muted)}
 .mchip{display:inline-block;border:1px solid;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;line-height:20px;cursor:pointer;font-variant-numeric:tabular-nums}
 .mchip.in{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
@@ -299,12 +301,15 @@ body.dock-open #dock{display:block}
   .top h1{font-size:19px}
   .top time{display:none}
   .kpi{padding:0 8px}
-  .recvbtn{padding:0 5px}
-  .recvbtn span{display:none}
 }
 
 /* ---------- Impression (le rapport reste dans la page, invisible à l'écran) ---------- */
 #printRoot{display:none}
+/* Très petits écrans (téléphone) : seulement les deux ronds ＋ − */
+@media(max-width:480px){
+  .recvbtn{padding:0 5px}
+  .recvbtn span{display:none}
+}
 @media print{
   @page{size:A4 landscape;margin:9mm}
   body > :not(#printRoot){display:none!important}
@@ -757,7 +762,7 @@ function countRowHtml(p) {
   const s = stockOf(p), note = moveNote(s, p.id);
   const soldTxt = s.counted === null ? '' : s.soldAtCount < 0 ? `<span class="sold warn" title="Compté plus que le stock">⚠ +${fmt(-s.soldAtCount)}</span>` : `<span class="sold num">${fmt(s.soldAtCount)}</span>`;
   return `<div class="row cols-count" data-row="${esc(p.id)}" data-input="count">
-    <div class="name"><b>${esc(p.name)}</b><small><span class="expected num">stock ${fmt(s.available)}</span>${note}</small></div>
+    <div class="name"><div class="nm"><b>${esc(p.name)}</b>${note}</div><small><span class="expected num">stock ${fmt(s.available)}</span></small></div>
     <button class="cell num ${s.counted !== null ? 'ok' : ''}" data-act="count">${s.counted === null ? '' : fmt(s.counted)}</button>
     ${soldTxt || '<span></span>'}
   </div>`
@@ -774,7 +779,7 @@ const quickQty = p => isPelletProduct(p) ? [1, 5, 10] : [1, 2];
 function sellRowHtml(p) {
   const s = stockOf(p), note = moveNote({totalIn: s.inS, totalOut: s.outS}, p.id);
   return `<div class="row cols-sell ${s.sales ? 'has-sales' : ''}" data-row="${esc(p.id)}">
-    <div class="name"><b>${esc(p.name)}</b>${s.sales || note ? `<small>${s.sales ? `<span class="sbadge" data-act="salelog" data-pid="${esc(p.id)}">✓ ${fmt(s.sales)} vendu${s.sales > 1 ? 's' : ''}</span> ` : ''}${note}</small>` : ''}</div>
+    <div class="name"><div class="nm"><b>${esc(p.name)}</b>${note}</div>${s.sales ? `<small><span class="sbadge" data-act="salelog" data-pid="${esc(p.id)}">✓ ${fmt(s.sales)} vendu${s.sales > 1 ? 's' : ''}</span></small>` : ''}</div>
     <span class="pill num">${fmt(s.current)}</span>
     <div class="sellbtns">${quickQty(p).map(q => `<button data-act="sell" data-q="${q}">−${q}</button>`).join('')}<button class="more" data-act="sellN">Autre</button></div>
   </div>`
