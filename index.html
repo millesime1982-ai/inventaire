@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f9">
+<title>Inventaire</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* =====================================================================
+   INVENTAIRE — version 3 (Compter → Vendre → Clôturer)
+   Données enregistrées sur la tablette sous la clé « inventaire-v3 ».
+   L'ancienne version (V200) n'est jamais modifiée : elle sert seulement
+   de source pour l'import au premier lancement.
+   ===================================================================== */
+:root{
+  --bg:#f4f6f9; --card:#fff; --line:#dde2ea; --line-2:#edf0f5;
+  --navy:#172554; --navy-2:#0f1a3d; --soft:#e8ecf4; --muted:#64708a; --text:#172554;
+  --green:#18794e; --green-bg:#edf8f1; --green-line:#9fd3b2;
+  --red:#b42318; --red-bg:#fff1ef; --red-line:#efb3ab;
+  --amber:#9a6700; --amber-bg:#fff7e6;
+  --diesel:#f0c419; --sp95:#5cc27a; --sp98:#126c45;
+  --page:var(--bg);   /* fond de page (vert ou rouge en réception / retrait) */
+  --dock-h:0px;       /* hauteur du pavé numérique ouvert */
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--page);color:var(--text);font-family:'IBM Plex Sans','Roboto',system-ui,sans-serif;font-size:16px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px calc(90px + var(--dock-h))}
+.add{color:var(--green);font-weight:700}
+.rem{color:var(--red);font-weight:700}
+
+/* ---------- En-tête, étapes, chiffres clés ---------- */
+header{position:sticky;top:0;z-index:40;background:var(--page);border-bottom:1px solid var(--line)}
+.top{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+.top h1{margin:0;font-size:22px;font-weight:700}
+.top time{color:var(--muted);font-size:14px;font-weight:500}
+.top .sp{flex:1}
+.icon{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--navy)}
+.icon svg{width:19px;height:19px}
+.steps{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 14px 10px}
+.step{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--muted);font-weight:600;font-size:15px}
+.step b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:13px}
+.step.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.step.on b{background:#fff;color:var(--navy)}
+.step.done{color:var(--green);border-color:var(--green-line)}
+.step.done b{background:var(--green-bg);color:var(--green)}
+.kpis{display:flex;gap:6px}
+.kpi{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;line-height:1;background:#fff;border:1px solid var(--line);border-radius:17px;font-size:13px;color:var(--muted);white-space:nowrap}
+.kpi b{font-size:17px;font-weight:700;color:var(--navy)}
+.banner{max-width:900px;margin:0 auto 8px;padding:0 14px}
+.banner div{background:var(--amber-bg);border:1px solid #f0d9a8;color:#6b4b00;border-radius:10px;padding:9px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+
+/* ---------- Au-dessus de la liste : astuce, recherche, catégories ---------- */
+.tip{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 8px 10px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f0d9a8;color:#5c4300;font-size:14px}
+.tip span{flex:1}
+.tip button{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#8a6a1a;font-size:16px}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;height:46px;margin-top:10px}
+.search input{flex:1;border:0;outline:0;background:transparent;font-size:17px;min-width:0}
+.search button{border:0;background:transparent;font-size:18px;color:var(--muted)}
+/* Catégories : restent collées sous l'en-tête */
+.filters{position:sticky;top:var(--head-h,118px);z-index:20;display:flex;gap:7px;overflow-x:auto;margin:0 -14px;padding:10px 14px 8px;background:var(--page);scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;height:38px;padding:0 15px;border-radius:19px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.salesbar{display:flex;align-items:center;gap:10px;width:100%;height:48px;margin:0 0 10px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);font-weight:600}
+.salesbar span:first-child{flex:1;text-align:left}
+.salesbar b{font-variant-numeric:tabular-nums}
+.salesbar .ch{color:#9aabbf;font-size:20px}
+
+/* ---------- Liste ---------- */
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.sheet>:first-child{border-radius:11px 11px 0 0}
+.sheet>:last-child{border-radius:0 0 11px 11px}
+.head,.row{display:grid;align-items:center;column-gap:10px;padding:0 14px}
+.head{position:sticky;top:var(--cols-top,170px);z-index:5;background:var(--soft);height:34px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+.head span:not(:first-child){text-align:center}
+.row{min-height:66px;border-top:1px solid var(--line-2);position:relative}
+.row:nth-child(even){background:#fafbfc}
+.row.sel{background:var(--soft)!important}
+.row.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy)}
+.cols-count{grid-template-columns:minmax(0,1fr) 52px 132px 76px}
+.cols-sell{grid-template-columns:minmax(0,1fr) 104px 290px}
+.cols-recv{grid-template-columns:minmax(0,1fr) 120px 140px}
+.cols-pump{grid-template-columns:96px minmax(0,1fr) 190px 110px}
+.name{min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 0}
+.name b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name small{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:13px;line-height:1.35;color:var(--muted)}
+.mchip{display:inline-block;border:1px solid;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;line-height:20px;cursor:pointer;font-variant-numeric:tabular-nums}
+.mchip.in{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.mchip.out{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.sbadge{display:inline-block;background:var(--navy);color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;cursor:pointer}
+.pill{cursor:pointer;justify-self:center;display:inline-flex;align-items:center;justify-content:center;min-width:80px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:20px;background:var(--bg);font-size:19px;font-weight:600;color:#3d4a63}
+.pill .pm{font-style:normal;font-size:14px;font-weight:700;color:#8a94a8;margin-left:6px;padding-left:6px;border-left:1px solid var(--line)}
+.pill:active{background:var(--soft)}
+.expected{color:#8a94a8;font-size:13px}
+.pmbtn{justify-self:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:20px;font-weight:600;line-height:1}
+.pmbtn:active{background:var(--soft)}
+.row.has-sales .pill{border-color:var(--navy);color:var(--navy)}
+.cell{justify-self:center;width:116px;height:44px;border:2px solid #9fb0b7;border-radius:9px;background:#fff;font-size:21px;font-weight:700;text-align:center}
+.cell.ok{background:var(--green-bg);border-color:var(--green-line);color:#14532d}
+.cell.okout{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.cell.bad{border-color:var(--red);color:var(--red)}
+.row.sel .cell{border-color:var(--navy);box-shadow:0 0 0 3px rgba(23,37,84,.15)}
+.sold{text-align:center;font-size:21px;font-weight:700}
+.sold.warn{color:var(--amber);font-size:16px}
+.after{text-align:center;font-size:16px;font-weight:600;color:var(--muted)}
+.sellbtns{display:flex;gap:8px;justify-content:flex-end}
+.sellbtns button{height:46px;min-width:56px;border-radius:10px;border:1.5px solid var(--red-line);background:var(--red-bg);color:var(--red);font-size:18px;font-weight:700}
+.sellbtns button.more{min-width:84px;border-color:var(--line);background:#fff;color:var(--navy);font-size:16px}
+.sellbtns button:active{transform:scale(.94)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.section-title{margin:22px 2px 8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* Confirmation visuelle d'une vente */
+@keyframes saleflash{0%{background:#d7f2e2;box-shadow:inset 0 0 0 2px var(--green)}100%{background:transparent;box-shadow:none}}
+@keyframes bump{50%{transform:scale(1.15)}}
+.row.flash{animation:saleflash 1.4s ease-out}
+.row.flash .pill{animation:bump .35s ease-out}
+
+/* ---------- Pompes ---------- */
+.pgroup{padding:8px 14px;background:var(--soft);font-weight:700;font-size:15px;display:flex;justify-content:space-between;border-top:1px solid var(--line)}
+.pgroup:first-child{border-top:0}
+.badge{display:grid;place-items:center;height:34px;border-radius:7px;font-size:13px;font-weight:700;letter-spacing:.03em}
+.f-diesel{background:var(--diesel);color:#3a2e00}
+.f-95{background:var(--sp95);color:#0b3a1b}
+.f-98{background:var(--sp98);color:#fff}
+.old{font-size:11px;color:var(--muted);line-height:1.2}
+.old b{display:block;font-size:17px;color:var(--text)}
+.cols-pump .cell{width:100%;font-size:19px}
+.liters{text-align:right;font-size:13px;color:var(--muted)}
+.liters b{font-size:17px;color:var(--text)}
+.liters .bad{color:var(--red);font-weight:700}
+.liters .guess{color:var(--navy);font-weight:700}
+
+/* ---------- Fenêtre flottante Réception / Retrait ---------- */
+#recvLayer{position:fixed;inset:0;z-index:50;display:none;background:rgba(15,26,61,.38)}
+body.recv-open{overflow:hidden}
+body.recv-open #recvLayer{display:block}
+.recv-win{position:absolute;left:50%;transform:translateX(-50%);width:min(780px,calc(100% - 20px));top:calc(10px + env(safe-area-inset-top));bottom:calc(var(--dock-h,0px) + 10px);display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:var(--page);box-shadow:0 18px 48px rgba(15,26,61,.3)}
+.recv-win.in{--page:#e9f6ee}
+.recv-win.out{--page:#fdeeec}
+.recv-win.in .head{background:#cfeedd;color:#0e5434}
+.recv-win.out .head{background:#f8d5cf;color:#7a1a10}
+.recv-win.in .sheet{border-color:var(--green-line)}
+.recv-win.out .sheet{border-color:var(--red-line)}
+.rw-top{flex:0 0 auto;padding:0 14px}
+.rw-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 14px}
+.rw-list .head{top:0}
+.rw-top .filters{position:static;margin:0 -14px}
+.rw-foot{flex:0 0 auto;display:flex;padding:10px 14px 12px;border-top:1px solid var(--line)}
+body.dock-open .rw-foot{display:none}
+.mode-banner{display:flex;align-items:center;gap:12px;margin:0 -14px 10px;padding:10px 14px;color:#fff}
+.mode-banner.in{background:var(--green)}
+.mode-banner.out{background:var(--red)}
+.mb-title{flex:1;min-width:0;font-size:17px;font-weight:700;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-back{flex:0 0 auto;height:40px;padding:0 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:700}
+
+/* ---------- Barre d'action en bas ---------- */
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(transparent,var(--page) 30%);padding:18px 14px calc(12px + env(safe-area-inset-bottom))}
+.actionbar .in{max-width:900px;margin:0 auto;display:flex;gap:10px}
+.big{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;height:54px;padding:0 14px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-size:17px;font-weight:700}
+.big:active{background:var(--navy-2)}
+.big.ghost{flex:0 0 auto;padding:0 18px;background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.big.ghost:active{background:var(--soft)}
+.big.recv-go.in{background:var(--green)}
+.big.recv-go.out{background:var(--red)}
+.big:disabled{opacity:.5}
+body.dock-open .actionbar{display:none}
+
+/* ---------- Pavé numérique (bas d'écran et fenêtres) ---------- */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;background:#eef1f5;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(15,26,61,.12);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+body.dock-open #dock{display:block}
+.dock-in{max-width:560px;margin:0 auto}
+.dock-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dock-top .lbl{flex:1;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-top .scr{font-size:24px;font-weight:700;min-width:60px;text-align:right}
+.dock-top .scr small{display:block;font-size:12px;font-weight:600;color:var(--navy);text-align:right}
+.dock-go{display:block;width:100%;height:50px;margin:0 0 8px;border:0;border-radius:11px;color:#fff;font-size:16px;font-weight:700}
+.dock-go.in{background:var(--green)}
+.dock-go.out{background:var(--red)}
+.dock-go:disabled{opacity:.45}
+.x{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--muted);font-size:17px}
+.pad{display:grid;gap:7px}
+.pad button{height:54px;border-radius:10px;border:1px solid #d6dce5;background:#fff;font-size:24px;font-weight:700}
+.pad button:active{transform:scale(.96);background:var(--soft)}
+.pad .op{background:var(--soft);color:var(--navy);font-size:22px}
+.pad .bs{background:#fff7e6;border-color:#f0d9a8;color:#8a5a00;font-size:22px}
+.pad .bs.flash{background:#fde2dd;color:var(--red)}
+.pad .nav{background:var(--soft);color:var(--navy);font-size:16px}
+.pad .ok{background:var(--navy);border-color:var(--navy);color:#fff;font-size:19px}
+.pad-full{grid-template-columns:repeat(3,1fr) .8fr 1.15fr}
+.pad-full [data-k="7"]{grid-area:1/1}.pad-full [data-k="8"]{grid-area:1/2}.pad-full [data-k="9"]{grid-area:1/3}
+.pad-full [data-k="4"]{grid-area:2/1}.pad-full [data-k="5"]{grid-area:2/2}.pad-full [data-k="6"]{grid-area:2/3}
+.pad-full [data-k="1"]{grid-area:3/1}.pad-full [data-k="2"]{grid-area:3/2}.pad-full [data-k="3"]{grid-area:3/3}
+.pad-full [data-k="0"]{grid-area:4/1/5/3}.pad-full [data-k="="]{grid-area:4/3/5/5}
+.pad-full [data-k="*"]{grid-area:1/4}.pad-full [data-k="-"]{grid-area:2/4}.pad-full [data-k="+"]{grid-area:3/4}
+.pad-full [data-k="bs"]{grid-area:1/5}.pad-full [data-k="prev"]{grid-area:2/5}.pad-full [data-k="enter"]{grid-area:3/5/5/6;height:auto}
+.pad-mini{grid-template-columns:repeat(3,1fr)}
+.pad-mini button{height:50px}
+
+/* ---------- Fenêtres ---------- */
+#modal{position:fixed;inset:0;z-index:80;background:rgba(15,26,61,.38);display:none;align-items:center;justify-content:center;padding:14px}
+#modal.open{display:flex}
+.dlg{background:#fff;border-radius:16px;width:min(440px,100%);max-height:calc(100vh - 28px);overflow:auto;padding:14px 18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg.wide{width:min(760px,100%)}
+.dlg-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin-bottom:8px}
+.dlg-head h2{grid-column:2;margin:0;text-align:center;font-size:19px}
+.dlg-head .x{grid-column:3}
+.dlg p{color:#3d4a63;line-height:1.45;margin:6px 0 12px}
+.dlg-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+.dlg-actions.stack{flex-direction:column-reverse;align-items:stretch}
+.dlg-actions .btn{height:auto;min-height:46px;padding:8px 18px}
+.btn{height:46px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:600}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--red);border-color:var(--red-line)}
+.btn:disabled{opacity:.45}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:var(--bg);margin:4px 0 12px}
+.seg button{height:42px;border:0;border-radius:9px;background:transparent;font-weight:700;color:var(--muted)}
+.seg button.in.on{background:var(--green);color:#fff}
+.seg button.out.on{background:var(--red);color:#fff}
+.qty{height:60px;border:2px solid var(--line);border-radius:12px;display:grid;place-items:center;font-size:32px;font-weight:700}
+.qty.empty{color:#a3b1bf;font-size:16px;font-weight:600}
+.hint{text-align:center;font-size:14px;color:var(--muted);min-height:22px;margin:6px 0 8px}
+.hint b{color:var(--text)}
+.hint .bad{color:var(--red);font-weight:700}
+.go{width:100%;height:52px;margin-top:12px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:17px;font-weight:700}
+.go:disabled{opacity:.45}
+.mlist{margin-top:12px;border-top:1px solid var(--line-2)}
+.mlist .it{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-2);font-size:14px}
+.mlist .it small{color:var(--muted);margin-left:6px}
+.mlist .it.gone,.mlist .it.gone s{color:var(--muted)}
+.mlist .it .btn{height:36px;padding:0 12px;font-size:14px}
+.mlist .del{width:36px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.askbtns{display:flex;gap:6px}
+.field{display:grid;gap:5px;margin:10px 0}
+.field span{font-size:13px;font-weight:600;color:var(--muted)}
+.field input,.field select{height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;font-size:16px}
+.check{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:600}
+.check input{width:22px;height:22px}
+.list-issues{background:var(--amber-bg);border:1px solid #f0d9a8;border-radius:10px;padding:8px 12px;max-height:200px;overflow:auto;font-size:14px}
+.list-issues div{padding:3px 0}
+
+/* ---------- Administration et fin de journée ---------- */
+.admin-nav{display:flex;align-items:center;gap:10px;margin:14px 0}
+.admin-nav h2{margin:0;font-size:20px;flex:1;text-align:center;padding-right:90px}
+.back{height:44px;padding:0 16px 0 12px;border-radius:22px;border:1.5px solid var(--line);background:#fff;font-weight:700;color:var(--navy)}
+.menu{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:6px}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;border-top:1px solid var(--line-2);background:#fff;text-align:left}
+.menu > :first-child{border-top:0}
+.menu .ic{flex:0 0 40px;height:40px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-size:19px}
+.menu .tx{flex:1;min-width:0}
+.menu .tx b{display:block;font-size:16px}
+.menu .tx small{color:var(--muted);font-size:13px}
+.menu .ch{color:#9aabbf;font-size:22px}
+.prow{display:grid;grid-template-columns:40px 40px minmax(0,1fr) auto;gap:6px;align-items:center;padding:7px 10px;border-top:1px solid var(--line-2)}
+.prow .mv{height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:16px}
+.prow .mv:disabled{opacity:.3}
+.prow .pn b{display:block}
+.prow .pn small{color:var(--muted)}
+.prow.off .pn{opacity:.45}
+.report-view{max-height:62vh;overflow:auto}
+.report-view table{width:100%;border-collapse:collapse;font-size:12px}
+.report-view th,.report-view td{border:1px solid var(--line);padding:4px 5px;text-align:right}
+.report-view th:first-child,.report-view td:first-child{text-align:left}
+.report-view th{background:var(--soft);position:sticky;top:0}
+.report-view h1{font-size:15px;margin:10px 0 6px}
+.finished{text-align:center;padding:40px 10px}
+.finished .ok{width:72px;height:72px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;font-size:36px;margin:0 auto 14px}
+.finished h2{margin:0 0 6px}
+.finished p{color:var(--muted);margin:0 0 20px}
+.finished .btns{display:grid;gap:10px;max-width:380px;margin:0 auto}
+
+/* ---------- Messages ---------- */
+.toast{position:fixed;left:50%;bottom:calc(var(--dock-h) + 90px);transform:translateX(-50%) translateY(10px);z-index:90;background:var(--navy);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100% - 28px)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.undo{position:fixed;left:50%;bottom:calc(var(--dock-h) + 84px);transform:translateX(-50%) translateY(10px);z-index:91;display:flex;align-items:center;gap:14px;background:var(--navy);color:#fff;border-radius:12px;padding:8px 8px 8px 16px;box-shadow:0 8px 25px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.2s;max-width:calc(100% - 28px)}
+.undo.show{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+.undo span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo button{height:40px;border:0;border-radius:9px;background:#fff;color:var(--navy);font-weight:700;padding:0 14px}
+
+/* ---------- Petits écrans ---------- */
+@media(max-width:640px){
+  .cols-count{grid-template-columns:minmax(0,1fr) 44px 92px 50px}
+  .cols-sell{grid-template-columns:minmax(0,1fr) 64px 206px}
+  .cols-recv{grid-template-columns:minmax(0,1fr) 76px 100px}
+  .cols-pump{grid-template-columns:70px minmax(0,1fr) 128px 76px}
+  .cell{width:88px;font-size:18px}
+  .pill{min-width:62px;font-size:16px;height:36px}
+  .pill .pm{margin-left:4px;padding-left:4px}
+  .sellbtns{gap:5px}
+  .sellbtns button{min-width:44px;height:42px;font-size:16px}
+  .sellbtns button.more{min-width:60px;font-size:14px}
+  .step{font-size:13px}
+  .top h1{font-size:19px}
+  .top time{display:none}
+  .kpi{padding:0 9px}
+}
+
+/* ---------- Impression (le rapport reste dans la page, invisible à l'écran) ---------- */
+#printRoot{display:none}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  body > :not(#printRoot){display:none!important}
+  #printRoot{display:block!important;color:#000;font-family:'IBM Plex Sans',Arial,sans-serif}
+  #printRoot h1{font-size:15pt;margin:0 0 3mm}
+  #printRoot h2{font-size:11pt;margin:5mm 0 2mm}
+  #printRoot table{width:100%;border-collapse:collapse;font-size:8.5pt}
+  #printRoot th,#printRoot td{border:1px solid #999;padding:1.2mm 1.6mm;text-align:right}
+  #printRoot th:first-child,#printRoot td:first-child{text-align:left}
+  #printRoot th{background:#e8ecf4}
+  #printRoot .cat td{background:#f4f6f9;font-weight:700;text-align:left}
+  #printRoot .sum{display:flex;gap:8mm;font-size:10pt;margin-bottom:2mm}
+  #printRoot .pb{break-before:page}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Inventaire</h1><time id="date"></time><span class="sp"></span><div class="kpis" id="kpis"></div>
+    <button class="icon" id="btnAdmin" aria-label="Administration" style="font-size:20px">⚙</button>
+  </div>
+  <nav class="steps" id="steps"></nav>
+  <div class="banner" id="banner" hidden></div>
+</header>
+<main class="wrap" id="main"></main>
+<div class="actionbar" id="actionbar"><div class="in" id="actions"></div></div>
+
+<div id="dock"><div class="dock-in">
+  <div class="dock-top"><span class="lbl" id="dockLabel"></span><span class="scr num" id="dockScreen"></span><button class="x" id="dockClose" aria-label="Fermer le pavé">✕</button></div>
+  <button class="dock-go" id="dockGo" hidden></button>
+  <div class="pad pad-full" id="dockPad"></div>
+</div></div>
+
+<div id="recvLayer"><div class="recv-win" id="recvWin" role="dialog" aria-modal="true"></div></div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+<div class="undo" id="undo"><span></span><button type="button">Annuler</button></div>
+<div id="printRoot"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CONFIGURATION
+   ===================================================================== */
+const KEY = 'inventaire-v3';                                     // données de cette version
+const CURRENT_KEY = 'inventaire-v200-essai-pompes-horizontal';   // ancienne version V200 (lue seulement, pour l'import)
+const BAGS_PER_PALLET = 65;
+const KEEP_DAYS = 30;
+const DEFAULT_CATEGORIES = ['Pellets', 'Gaz', 'Charbon de bois et bûches', 'Charbon de chauffage', 'Additifs', 'Autres'];
+const DEFAULT_PRODUCTS = {
+  'Additifs': [['LaveGlace',15],['Saxoil',45],['Tosaine',4],['Tosaine +',47],['Huile 2t',4],['Huile 0w30',4],['Huile 0w20',4],['Huile 5w30',4],['Huile 10w40',4],['Huile 15w40',17],['Diecyl',19],['AllFeu Solide',4],['Bidon 10L.',4],['Bidon 25L.',4],['Union 25k',4],['Union 10k',4]],
+  'Charbon de bois et bûches': [['ChBois 4k',112],['ChBois 8k',35],['ChBois 10k',19],['Buche Claire',105],['EcoBriquette',73],['Buche Trou',42],['Buche Foncée',122]],
+  'Charbon de chauffage': [['Futurex 30/90',4],['Futurex 20/30',4],['Futurex 12/22',4],['20/30 Spé',4],['20/30 Extra',4],['8/14 Gen',2],['20/30 lbb',58],['14/22 lbb',39],['12/22 Gen',4],['12/22 Extra',4],['12/22 Eco',4],['12/22 Spé',43],['12/22 Ext 10k',26],['14/22 lbb 10k',122],['12/22 Spé 10k',118],['20/30 Spé 10k',65]],
+  'Pellets': [['Allemand',884],['Belge',1109],['Perfect',891],['Swiss (63)',866],['Hollandais',192],['Badger',499]],
+  'Gaz': [['Pol 10k',34],['Din 10k',6],['12k',21],['18k',18],['46k',8],['PLT 10k',20],['PLT 18k',21],['EasyBlue 6k',4],['EasyBlue 9k',10],['Calypso',9],['CubiShell',5],['MiniGaz',8],['Twiny',9]]
+};
+const DEFAULT_PUMPS = [['P1 Essence 95',3557107],['P1 Essence 98',440684],['P1 Diesel',9286432],['P2 Essence 95',5868346],['P2 Essence 98',1117387],['P2 Diesel',4669344],['P3 Essence 95',5922224],['P3 Essence 98',1164986],['P3 Diesel',7065351],['P4 Essence 95',5297818],['P4 Essence 98',1186128],['P4 Diesel',3559814],['P Camion',2937131]];
+
+/* =====================================================================
+   OUTILS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(String(v ?? '').replace(/\s/g, '')); return Number.isFinite(n) ? n : 0 };
+const fmt = n => Number(n || 0).toLocaleString('fr-BE', {maximumFractionDigits: 1});
+const fmtIndex = v => String(v ?? '').replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const plain = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmtDate = d => new Intl.DateTimeFormat('fr-BE', {day:'2-digit', month:'2-digit', year:'numeric'}).format(new Date(d + 'T12:00:00'));
+const clock = ts => new Date(ts).toLocaleTimeString('fr-BE', {hour:'2-digit', minute:'2-digit'});
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = v => JSON.parse(JSON.stringify(v));
+const has = v => v !== undefined && v !== null && v !== '';
+
+/* =====================================================================
+   DONNÉES
+   S = { v, categories, products[], day, history[] }
+   product = { id, name, cat, kind:'stock'|'pump', prev, active, pos }
+   day = { date, phase:'count'|'sell'|'close', counts{}, pumps{}, moves[], sales[] }
+   move = { id, pid, kind:'in'|'out', qty, ts, phase }   sale = { id, pid, qty, ts }
+   ===================================================================== */
+function blankDay(date = todayStr()) {
+  return {date, phase: 'count', counts: {}, pumps: {}, moves: [], sales: []}
+}
+function defaultState() {
+  const products = [];
+  let pos = 0;
+  for (const [cat, list] of Object.entries(DEFAULT_PRODUCTS)) for (const [name, prev] of list) products.push({id: 'p' + (++pos), name, cat, kind: 'stock', prev, active: true, pos});
+  for (const [name, prev] of DEFAULT_PUMPS) products.push({id: 'p' + (++pos), name, cat: '', kind: 'pump', prev, active: true, pos});
+  return {v: 3, categories: DEFAULT_CATEGORIES.slice(), products, day: blankDay(), history: [], created: new Date().toISOString()}
+}
+function normalize(raw) {
+  if (!raw || raw.v !== 3 || !Array.isArray(raw.products)) throw new Error('format');
+  const s = clone(raw);
+  s.categories = Array.isArray(s.categories) ? s.categories.filter(Boolean) : DEFAULT_CATEGORIES.slice();
+  s.products = s.products.map((p, i) => ({id: String(p.id || uid()), name: String(p.name || 'Article'), cat: p.kind === 'pump' ? '' : String(p.cat || 'Autres'), kind: p.kind === 'pump' ? 'pump' : 'stock', prev: num(p.prev), active: p.active !== false, pos: Number.isFinite(p.pos) ? p.pos : i}));
+  s.products.filter(p => p.kind === 'stock' && !s.categories.includes(p.cat)).forEach(p => s.categories.push(p.cat));
+  const d = s.day || blankDay();
+  s.day = {date: d.date || todayStr(), phase: ['count','sell','close'].includes(d.phase) ? d.phase : 'count', counts: d.counts || {}, pumps: d.pumps || {}, moves: Array.isArray(d.moves) ? d.moves : [], sales: Array.isArray(d.sales) ? d.sales : []};
+  s.history = Array.isArray(s.history) ? s.history.slice(0, KEEP_DAYS) : [];
+  return s
+}
+function load() {
+  try { const t = localStorage.getItem(KEY); return t ? normalize(JSON.parse(t)) : null } catch { return null }
+}
+let S = load();
+const firstRun = !S;
+if (!S) S = defaultState();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { toast('⚠ Enregistrement impossible sur cette tablette') }
+  if (typeof renderKpis === 'function') renderKpis()
+}
+
+const prod = id => S.products.find(p => p.id === id);
+const byPos = (a, b) => a.pos - b.pos;
+const stocks = () => S.products.filter(p => p.active && p.kind === 'stock').sort(byPos);
+const pumpList = () => S.products.filter(p => p.active && p.kind === 'pump').sort(byPos);
+
+/* ---------- Calculs ---------- */
+const sumQty = list => list.reduce((s, m) => s + num(m.qty), 0);
+const activeSales = d => d.sales.filter(x => !x.deleted);
+function stockOf(p, d = S.day) {
+  const mv = d.moves.filter(m => m.pid === p.id && !m.deleted);
+  const inC = sumQty(mv.filter(m => m.kind === 'in' && m.phase === 'count'));
+  const outC = sumQty(mv.filter(m => m.kind === 'out' && m.phase === 'count'));
+  const inS = sumQty(mv.filter(m => m.kind === 'in' && m.phase !== 'count'));
+  const outS = sumQty(mv.filter(m => m.kind === 'out' && m.phase !== 'count'));
+  const sales = sumQty(activeSales(d).filter(s => s.pid === p.id));
+  const available = num(p.prev) + inC - outC;
+  const counted = has(d.counts[p.id]) ? num(d.counts[p.id]) : null;
+  const soldAtCount = counted === null ? null : available - counted;
+  const current = (counted ?? available) + inS - outS - sales;
+  const sold = (soldAtCount ?? 0) + sales;
+  return {prev: num(p.prev), inC, outC, inS, outS, available, counted, soldAtCount, sales, current, sold, totalIn: inC + inS, totalOut: outC + outS}
+}
+function pumpOf(p, d = S.day) {
+  const val = has(d.pumps[p.id]) ? num(d.pumps[p.id]) : null;
+  if (val === null) return {prev: num(p.prev), val, status: 'empty', liters: null};
+  const liters = val - num(p.prev);
+  return {prev: num(p.prev), val, status: liters < 0 ? 'lower' : 'ok', liters: liters < 0 ? null : liters}
+}
+// Saisie rapide : quelques derniers chiffres → index complet le plus proche au-dessus de l'ancien.
+function pumpExpand(p, digits) {
+  digits = String(digits || '').replace(/\D/g, '');
+  const old = String(Math.round(num(p.prev)));
+  if (digits.length < 3 || digits.length >= old.length) return null;
+  let v = Number(old.slice(0, old.length - digits.length) + digits);
+  if (v < num(p.prev)) v += 10 ** digits.length;
+  return v
+}
+const fuelKind = n => { n = n.toLowerCase(); return n.includes('diesel') || n.includes('camion') ? 'diesel' : n.includes('95') ? '95' : '98' };
+const fuelLabel = n => ({diesel: 'DIESEL', 95: 'SP95', 98: 'SP98'})[fuelKind(n)];
+const pumpNo = n => { const m = /^P\s*(\d+)/i.exec(n); return m ? Number(m[1]) : 99 };
+function fuelRank(p) {
+  const k = fuelKind(p.name), odd = pumpNo(p.name) % 2 === 1;
+  return odd ? {diesel: 0, 98: 1, 95: 2}[k] : {95: 0, 98: 1, diesel: 2}[k]
+}
+function pumpGroups() {
+  const groups = new Map();
+  for (const p of pumpList()) {
+    const n = pumpNo(p.name), key = n === 99 ? p.name : 'Pompe ' + n;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p)
+  }
+  for (const list of groups.values()) list.sort((a, b) => fuelRank(a) - fuelRank(b));
+  return [...groups.entries()].sort((a, b) => pumpNo(a[1][0].name) - pumpNo(b[1][0].name))
+}
+
+/* ---------- Pellets et gaz ---------- */
+const isPelletProduct = p => ['pellets', 'pellet'].includes(plain(p.cat)) || plain(p.name).startsWith('pellet ');
+const isGasProduct = p => plain(p.cat) === 'gaz';
+// Chiffres clés : palettes de pellets et bouteilles de gaz vendues (ventes négatives ignorées).
+function salesSummary(d = S.day, products = S.products) {
+  const list = products.filter(p => p.active && p.kind === 'stock');
+  const sold = arr => arr.reduce((s, p) => { const v = stockOf(p, d).sold; return s + (v > 0 ? v : 0) }, 0);
+  const bags = sold(list.filter(isPelletProduct));
+  return {pellets: {bags, pallets: Math.round(bags / BAGS_PER_PALLET * 10) / 10}, gas: {bottles: sold(list.filter(isGasProduct))}}
+}
+
+/* =====================================================================
+   MESSAGES
+   ===================================================================== */
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400)
+}
+let undoFn = null, undoTimer;
+function offerUndo(msg, fn) {
+  const u = $('#undo');
+  u.querySelector('span').textContent = msg; undoFn = fn; u.classList.add('show');
+  clearTimeout(undoTimer); undoTimer = setTimeout(() => { u.classList.remove('show'); undoFn = null }, 6000)
+}
+function hideUndo() { undoFn = null; clearTimeout(undoTimer); $('#undo').classList.remove('show') }
+$('#undo button').addEventListener('click', () => { const f = undoFn; undoFn = null; $('#undo').classList.remove('show'); if (f) f() });
+
+/* =====================================================================
+   FENÊTRES
+   ===================================================================== */
+let modalResolve = null;
+function modal({title, body = '', actions = [{label: 'OK', value: true, cls: 'pri'}], wide = false, stack = false, onOpen}) {
+  if (modalResolve) modalResolve(null);
+  const m = $('#modal');
+  m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}"><div class="dlg-head"><h2>${esc(title)}</h2><button class="x" data-v="null" aria-label="Fermer">✕</button></div>${body}${actions.length ? `<div class="dlg-actions ${stack ? 'stack' : ''}">${actions.map((a, i) => `<button class="btn ${a.cls || ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}</div>`;
+  m.classList.add('open');
+  closeDock();
+  return new Promise(res => {
+    modalResolve = res;
+    m.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => closeModal(actions[b.dataset.i].value)));
+    m.querySelector('.x').addEventListener('click', () => closeModal(null));
+    if (onOpen) onOpen(m.querySelector('.dlg'), closeModal)
+  })
+}
+function closeModal(value) {
+  $('#modal').classList.remove('open');
+  $('#modal').innerHTML = '';
+  const r = modalResolve; modalResolve = null;
+  if (r) r(value)
+}
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(null) });
+const confirmBox = (title, text, ok = 'Confirmer', cancel = 'Annuler', danger = false) =>
+  modal({title, body: `<p>${text}</p>`, actions: [{label: cancel, value: false}, {label: ok, value: true, cls: danger ? 'pri danger' : 'pri'}]});
+const alertBox = (title, text) => modal({title, body: `<p>${text}</p>`, actions: [{label: 'OK', value: true, cls: 'pri'}]});
+
+/* =====================================================================
+   PAVÉ NUMÉRIQUE (réutilisé dans le bas d'écran et dans les fenêtres)
+   ===================================================================== */
+function evalExpr(e) {
+  e = String(e || '').replace(/[+\-*]+$/, '');
+  if (!e || !/^\d[\d+\-*]*$/.test(e)) return null;
+  let total = 0;
+  for (const term of e.split(/(?=[+\-])/)) {
+    const sign = term[0] === '-' ? -1 : 1, body = term.replace(/^[+\-]/, '');
+    if (!body) continue;
+    total += sign * body.split('*').filter(Boolean).reduce((a, b) => a * Number(b), 1)
+  }
+  return Math.max(0, Math.round(total))
+}
+const isCalc = e => /[+\-*]/.test(String(e || '').slice(1));
+const prettyExpr = e => String(e || '').replace(/\*/g, ' × ').replace(/\+/g, ' + ').replace(/(\d)-/g, '$1 − ');
+
+class Pad {
+  constructor(el, keys, handlers) {
+    this.el = el; this.h = handlers; this.expr = ''; this.fresh = true;
+    const label = {bs: '⌫', prev: '‹ Préc.', enter: 'Suivant ›', '*': '×', '-': '−'};
+    const cls = k => /^[+\-*=]$/.test(k) ? 'op' : k === 'bs' ? 'bs' : k === 'prev' ? 'nav' : k === 'enter' ? 'ok' : '';
+    el.innerHTML = keys.map(k => `<button type="button" class="${cls(k)}" data-k="${k}">${label[k] || k}</button>`).join('');
+    let timer = null, long = false;
+    el.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-k="bs"]'); long = false; clearTimeout(timer);
+      if (b) timer = setTimeout(() => { long = true; this.expr = ''; this.fresh = false; this.changed(); b.classList.add('flash'); navigator.vibrate?.(25); setTimeout(() => b.classList.remove('flash'), 250) }, 550)
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => clearTimeout(timer)));
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-k]'); if (!b) return;
+      if (long && b.dataset.k === 'bs') { long = false; return }
+      this.press(b.dataset.k)
+    })
+  }
+  set(v) { this.expr = has(v) ? String(v) : ''; this.fresh = true }
+  value() { return evalExpr(this.expr) }
+  changed() { this.h.onInput?.(this.expr, this.value()) }
+  press(k) {
+    if (/^\d$/.test(k)) {
+      if (this.fresh || this.expr === '0') this.expr = '';
+      if (this.expr.length < 14) this.expr += k;
+      this.fresh = false
+    } else if (/^[+\-*]$/.test(k)) {
+      if (!this.expr) return;
+      this.expr = this.expr.replace(/[+\-*]$/, '') + k; this.fresh = false
+    } else if (k === '=') {
+      const v = this.value(); this.expr = v === null ? '' : String(v); this.fresh = false
+    } else if (k === 'bs') {
+      this.expr = this.fresh ? '' : this.expr.slice(0, -1); this.fresh = false
+    } else if (k === 'prev') { return this.h.onPrev?.() }
+    else if (k === 'enter') { return this.h.onEnter?.() }
+    navigator.vibrate?.(8);
+    this.changed()
+  }
+}
+
+/* ---------- Pavé du bas : comptage et index des pompes ---------- */
+// Lignes cherchées dans la fenêtre Réception quand elle est ouverte, sinon dans la page.
+const scope = () => ui.view === 'reception' ? $('#recvWin') : document;
+const rowEl = pid => scope().querySelector(`[data-row="${CSS.escape(pid)}"]`);
+let sel = null; // {pid, type:'count'|'pump'}
+const dockPad = new Pad($('#dockPad'), ['7','8','9','*','bs','4','5','6','-','prev','1','2','3','+','enter','0','='], {
+  onInput: (expr, value) => {
+    if (!sel) return;
+    const store = sel.type === 'pump' ? S.day.pumps : sel.type === 'recv' ? ui.recv.qty : S.day.counts;
+    if (expr === '') delete store[sel.pid]; else if (value !== null) store[sel.pid] = value;
+    if (sel.type === 'recv') refreshRecvTotal(); else save();
+    updateRow(sel.pid); updateDockScreen()
+  },
+  onEnter: () => {
+    if (!sel) return;
+    if (sel.type === 'pump' && !isCalc(dockPad.expr)) {
+      const guess = pumpExpand(prod(sel.pid), dockPad.expr);
+      if (guess !== null) { S.day.pumps[sel.pid] = guess; save(); updateRow(sel.pid) }
+    }
+    step(1)
+  },
+  onPrev: () => step(-1)
+});
+function updateDockScreen() {
+  if (!sel) return;
+  const e = dockPad.expr, p = prod(sel.pid);
+  let sub = '';
+  if (isCalc(e)) sub = prettyExpr(e) + ' = ' + fmt(dockPad.value() ?? 0);
+  else if (sel.type === 'pump') { const g = pumpExpand(p, e); if (g !== null) sub = '→ ' + fmtIndex(g) }
+  $('#dockScreen').innerHTML = `${e === '' ? '—' : sel.type === 'pump' && !isCalc(e) ? fmtIndex(e) : esc(isCalc(e) ? fmt(dockPad.value() ?? 0) : e)}${sub ? `<small>${esc(sub)}</small>` : ''}`
+}
+function openDock(pid, type) {
+  closeModalIfAny();
+  if (sel) rowEl(sel.pid)?.classList.remove('sel');
+  sel = {pid, type};
+  const p = prod(pid);
+  dockPad.set(type === 'pump' ? S.day.pumps[pid] : type === 'recv' ? ui.recv.qty[pid] : S.day.counts[pid]);
+  $('#dockLabel').textContent = p.name;
+  $('#dockGo').hidden = type !== 'recv';
+  if (type === 'recv') refreshRecvTotal();
+  document.body.classList.add('dock-open');
+  const row = rowEl(pid);
+  row?.classList.add('sel');
+  updateDockScreen();
+  requestAnimationFrame(() => {
+    const h = $('#dock').offsetHeight;
+    document.documentElement.style.setProperty('--dock-h', h + 'px');
+    if (row && ui.view === 'reception') requestAnimationFrame(() => row.scrollIntoView({block: 'nearest'}));
+    else if (row) {
+      const r = row.getBoundingClientRect(), headH = $('header').offsetHeight + ($('.filters')?.offsetHeight || 0) + 36;
+      if (r.bottom > innerHeight - h - 12) scrollBy({top: r.bottom - (innerHeight - h - 12) + 8});
+      else if (r.top < headH) scrollBy({top: r.top - headH - 8})
+    }
+  })
+}
+function closeDock() {
+  if (sel) rowEl(sel.pid)?.classList.remove('sel');
+  sel = null;
+  document.body.classList.remove('dock-open');
+  document.documentElement.style.setProperty('--dock-h', '0px')
+}
+function closeModalIfAny() { if ($('#modal').classList.contains('open')) closeModal(null) }
+$('#dockClose').addEventListener('click', closeDock);
+
+// Suivant / Précédent dans la liste visible ; en fin de catégorie, passe à la suivante.
+function step(dir) {
+  if (!sel) return;
+  const ids = [...scope().querySelectorAll(`[data-row][data-input="${sel.type}"]`)].map(r => r.dataset.row);
+  const i = ids.indexOf(sel.pid), next = ids[i + dir];
+  if (next) return openDock(next, sel.type);
+  if (dir < 0) return toast('Premier de la liste');
+  if (sel.type === 'count' && ui.cat && ui.view === 'main') {
+    const cats = S.categories.filter(c => stocks().some(p => p.cat === c));
+    const nc = cats[cats.indexOf(ui.cat) + 1];
+    if (nc) {
+      ui.cat = nc; render(); scrollTo({top: 0});
+      toast('› ' + nc);
+      const first = stocks().find(p => p.cat === nc && !has(S.day.counts[p.id])) || stocks().find(p => p.cat === nc);
+      if (first) return openDock(first.id, 'count')
+    }
+  }
+  closeDock();
+  toast('Fin de la liste')
+}
+
+/* =====================================================================
+   INTERFACE
+   ===================================================================== */
+const ui = {view: 'main', cat: '', q: '', done: null};
+const PHASES = [['count', 'Compter'], ['sell', 'Vendre'], ['close', 'Clôturer']];
+
+function render() {
+  $('#date').textContent = fmtDate(S.day.date);
+  renderSteps();
+  renderBanner();
+  renderKpis();
+  const main = $('#main');
+  const win = ui.view === 'reception';
+  document.body.classList.toggle('recv-open', win);
+  // Fenêtre Réception : la liste derrière n'est pas redessinée, on la retrouve telle quelle.
+  if (win) return renderReception();
+  $('#recvWin').innerHTML = '';
+  if (ui.view !== 'main') { $('#steps').hidden = true; main.innerHTML = adminHtml(); $('#actions').innerHTML = ''; $('#actionbar').hidden = true; return }
+  $('#steps').hidden = false; $('#actionbar').hidden = false;
+  if (ui.done) { main.innerHTML = doneHtml(); $('#actions').innerHTML = ''; return }
+  const ph = S.day.phase;
+  main.innerHTML = ph === 'count' ? countHtml() : ph === 'sell' ? sellHtml() : closeHtml();
+  $('#actions').innerHTML = actionsHtml();
+  requestAnimationFrame(syncHeadOffset);
+  if (sel && rowEl(sel.pid)) rowEl(sel.pid).classList.add('sel');
+  else if (sel) closeDock()
+}
+// Les catégories restent collées sous l'en-tête, et les titres de colonnes sous les catégories.
+function syncHeadOffset() {
+  const h = $('header').offsetHeight, f = $('.filters')?.offsetHeight || 0;
+  document.documentElement.style.setProperty('--head-h', h + 'px');
+  document.documentElement.style.setProperty('--cols-top', (h + f) + 'px')
+}
+addEventListener('resize', syncHeadOffset);
+
+// Chiffres clés de la journée : palettes de pellets et bouteilles de gaz vendues.
+function renderKpis() {
+  const k = $('#kpis');
+  if (!k) return;
+  const show = (ui.view === 'main' || ui.view === 'reception') && !ui.done;
+  k.hidden = !show;
+  if (!show) return;
+  const sum = salesSummary();
+  const pal = sum.pellets.pallets;
+  k.innerHTML = `<span class="kpi" title="Pellets vendus aujourd’hui">Pellets <b class="num">${fmt(pal)}</b> pal.</span><span class="kpi" title="Bouteilles de gaz vendues aujourd’hui">Gaz <b class="num">${fmt(sum.gas.bottles)}</b></span>`
+}
+function renderSteps() {
+  const cur = PHASES.findIndex(p => p[0] === S.day.phase);
+  $('#steps').innerHTML = PHASES.map(([k, label], i) => `<button class="step ${i === cur ? 'on' : i < cur ? 'done' : ''}" data-phase="${k}"><b>${i < cur ? '✓' : i + 1}</b>${label}</button>`).join('')
+}
+function renderBanner() {
+  const b = $('#banner');
+  if (S.day.date !== todayStr() && !ui.done && ui.view === 'main') {
+    b.hidden = false;
+    b.innerHTML = `<div><span>La journée du <b>${fmtDate(S.day.date)}</b> n'est pas terminée.</span><button class="btn" data-act="goclose">Clôturer</button></div>`
+  } else b.hidden = true
+}
+
+/* ---------- Filtres et recherche ---------- */
+// Astuce affichée tant qu'elle n'a pas été fermée sur cette tablette.
+const TIP_KEY = KEY + '-tip-stock';
+const tipHidden = () => { try { return localStorage.getItem(TIP_KEY) === '1' } catch { return false } };
+const tipHtml = () => (ui.view === 'main' || ui.view === 'reception') && S.day.phase !== 'close' && !tipHidden() ? `<div class="tip"><span>💡 Pour une <b>réception</b> ou un <b>retrait</b>, touchez le bouton <b>±</b> de l’article.</span><button data-act="tip-close" aria-label="Fermer l’astuce">✕</button></div>` : '';
+function filtersHtml(inWin) {
+  const cats = S.categories.filter(c => stocks().some(p => p.cat === c));
+  return `${inWin ? '' : tipHtml()}${`<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64708a" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" placeholder="Rechercher un article" value="${esc(ui.q)}" autocomplete="off" enterkeyhint="search">${ui.q ? '<button data-act="clearq" aria-label="Effacer">✕</button>' : ''}</div>`}
+  <div class="filters"><button class="chip ${!ui.cat ? 'on' : ''}" data-cat="">Tout</button>${cats.map(c => `<button class="chip ${ui.cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
+}
+function visibleStocks() {
+  const q = plain(ui.q);
+  return stocks().filter(p => (!ui.cat || p.cat === ui.cat) && (!q || plain(p.name).includes(q)))
+}
+
+/* ---------- ① Compter ---------- */
+// Étiquettes « ＋96 » (reçu) et « −5 » (retiré) ; les toucher ouvre le détail des mouvements.
+function moveNote(s, pid) {
+  const parts = [];
+  if (s.totalIn) parts.push(`<span class="mchip in" data-act="movelog" data-pid="${esc(pid)}" title="Reçu">＋${fmt(s.totalIn)}</span>`);
+  if (s.totalOut) parts.push(`<span class="mchip out" data-act="movelog" data-pid="${esc(pid)}" title="Retiré">−${fmt(s.totalOut)}</span>`);
+  return parts.join('')
+}
+function countRowHtml(p) {
+  const s = stockOf(p), note = moveNote(s, p.id);
+  const soldTxt = s.counted === null ? '' : s.soldAtCount < 0 ? `<span class="sold warn" title="Compté plus que le stock">⚠ +${fmt(-s.soldAtCount)}</span>` : `<span class="sold num">${fmt(s.soldAtCount)}</span>`;
+  return `<div class="row cols-count" data-row="${esc(p.id)}" data-input="count">
+    <div class="name"><b>${esc(p.name)}</b><small><span class="expected num">attendu ${fmt(s.available)}</span>${note}</small></div>
+    <button class="pmbtn" data-act="stockmove" aria-label="Réception ou retrait : ${esc(p.name)}">±</button>
+    <button class="cell num ${s.counted !== null ? 'ok' : ''}" data-act="count">${s.counted === null ? '' : fmt(s.counted)}</button>
+    ${soldTxt || '<span></span>'}
+  </div>`
+}
+function countHtml() {
+  const list = visibleStocks();
+  return filtersHtml() + `<div class="sheet"><div class="head cols-count"><span>Article</span><span></span><span>Compté</span><span>Vendu</span></div>
+  ${list.length ? list.map(countRowHtml).join('') : '<div class="empty">Aucun article</div>'}</div>`
+}
+
+/* ---------- ② Vendre ---------- */
+// Boutons rapides : les pellets se vendent souvent par 5 ou 10.
+const quickQty = p => isPelletProduct(p) ? [1, 5, 10] : [1, 2];
+function sellRowHtml(p) {
+  const s = stockOf(p), note = moveNote({totalIn: s.inS, totalOut: s.outS}, p.id);
+  return `<div class="row cols-sell ${s.sales ? 'has-sales' : ''}" data-row="${esc(p.id)}">
+    <div class="name"><b>${esc(p.name)}</b>${s.sales || note ? `<small>${s.sales ? `<span class="sbadge" data-act="salelog" data-pid="${esc(p.id)}">✓ ${fmt(s.sales)} vendu${s.sales > 1 ? 's' : ''}</span> ` : ''}${note}</small>` : ''}</div>
+    <button class="pill num" data-act="stockmove" aria-label="Réception ou retrait : ${esc(p.name)}">${fmt(s.current)}<i class="pm">±</i></button>
+    <div class="sellbtns">${quickQty(p).map(q => `<button data-act="sell" data-q="${q}">−${q}</button>`).join('')}<button class="more" data-act="sellN">Autre</button></div>
+  </div>`
+}
+function sellHtml() {
+  const list = visibleStocks();
+  const n = activeSales(S.day).length, total = sumQty(activeSales(S.day));
+  return filtersHtml() + `<button class="salesbar" data-act="salelog"><span>🧾 Ventes de la soirée</span><b>${n ? `${n} vente${n > 1 ? 's' : ''} · ${fmt(total)} article${total > 1 ? 's' : ''}` : 'aucune'}</b><span class="ch">›</span></button>
+  <div class="sheet"><div class="head cols-sell"><span>Article</span><span>En stock</span><span style="text-align:right">Vente</span></div>
+  ${list.length ? list.map(sellRowHtml).join('') : '<div class="empty">Aucun article trouvé</div>'}</div>`
+}
+
+/* ---------- ③ Clôturer ---------- */
+function pumpRowHtml(p) {
+  const s = pumpOf(p);
+  let lit = '<span>—</span>';
+  if (s.status === 'ok') lit = `<b class="num">${fmt(s.liters)}</b> L`;
+  else if (s.status === 'lower') { const g = pumpExpand(p, S.day.pumps[p.id]); lit = g !== null ? `<span class="guess">→ ${fmtIndex(g)}</span>` : '<span class="bad">⚠ inférieur</span>' }
+  return `<div class="row cols-pump" data-row="${esc(p.id)}" data-input="pump">
+    <span class="badge f-${fuelKind(p.name)}">${fuelLabel(p.name)}</span>
+    <span class="old">Ancien index<b class="num">${fmtIndex(p.prev)}</b></span>
+    <button class="cell num ${s.val !== null ? 'ok' : ''}" data-act="pump">${s.val === null ? '' : fmtIndex(s.val)}</button>
+    <span class="liters">${lit}</span>
+  </div>`
+}
+function closeHtml() {
+  const groups = pumpGroups();
+  const pumpsHtml = groups.length ? `<div class="section-title">Index des pompes</div><div class="sheet">${groups.map(([name, list]) => `<div class="pgroup"><span>${esc(name)}</span><span style="color:var(--muted);font-weight:600" data-group="${list.map(p => p.id).join(',')}">${list.filter(p => has(S.day.pumps[p.id])).length}/${list.length}</span></div>${list.map(pumpRowHtml).join('')}`).join('')}</div>` : '';
+  return pumpsHtml || '<div class="empty">Aucune pompe à relever.</div>'
+}
+
+/* ---------- 📦 Réception / ↩ Retrait : plusieurs articles en une fois ---------- */
+// Base du mouvement : avant comptage = stock attendu ; après comptage = stock réel.
+// Pendant le comptage : le mouvement modifie le stock attendu, et aussi le compté si l'article est déjà compté
+// (la marchandise reçue ou retirée n'était pas dans le comptage). Après le comptage : il modifie le stock réel.
+const movePhase = () => S.day.phase === 'count' ? 'count' : 'sell';
+const moveBase = p => { const s = stockOf(p); return S.day.phase === 'count' ? (s.counted ?? s.available) : s.current };
+function applyMove(m, sign = 1) {
+  if (!m.adj) return;
+  const d = (m.kind === 'in' ? 1 : -1) * m.qty * sign;
+  S.day.counts[m.pid] = Math.max(0, num(S.day.counts[m.pid]) + d)
+}
+// Réceptions et retraits dans une fenêtre flottante, ouverte avec le bouton ± d'un article :
+// elle démarre sur cet article (pavé prêt) ; pour une livraison, on ajoute ensuite les autres.
+// La liste reste derrière, à la même place, et on la retrouve telle quelle en fermant.
+function openReception(pid) {
+  closeDock(); hideUndo();
+  ui.recv = {kind: ui.lastRecvKind || 'in', qty: {}, back: {cat: ui.cat, q: ui.q}}; ui.view = 'reception'; ui.q = ''; ui.cat = prod(pid).cat;
+  history.pushState({v: 'reception'}, ''); render();
+  openDock(pid, 'recv')
+}
+function closeReception() {
+  const back = ui.recv?.back || {cat: '', q: ''};
+  closeDock(); ui.view = 'main'; ui.recv = null; ui.cat = back.cat; ui.q = back.q; render()
+}
+function renderReception() {
+  const out = ui.recv.kind === 'out', list = visibleStocks(), win = $('#recvWin');
+  const keep = win._cat === ui.cat ? win.querySelector('.rw-list')?.scrollTop || 0 : 0;
+  win._cat = ui.cat;
+  win.className = 'recv-win ' + (out ? 'out' : 'in');
+  win.innerHTML = `<div class="rw-top">${receptionHtml()}</div>
+  <div class="rw-list"><div class="sheet"><div class="head cols-recv"><span>Article</span><span>Nouveau stock</span><span>${out ? 'Quantité retirée' : 'Quantité reçue'}</span></div>
+  ${list.length ? list.map(recvRowHtml).join('') : '<div class="empty">Aucun article trouvé</div>'}</div></div>
+  <div class="rw-foot" id="recvFoot">${recvActionsHtml()}</div>`;
+  win.querySelector('.rw-list').scrollTop = keep;
+  if (sel && rowEl(sel.pid)) rowEl(sel.pid).classList.add('sel')
+}
+function recvRowHtml(p) {
+  const q = ui.recv.qty[p.id], b = moveBase(p), out = ui.recv.kind === 'out', bad = out && q > b;
+  return `<div class="row cols-recv" data-row="${esc(p.id)}" data-input="recv">
+    <div class="name"><b>${esc(p.name)}</b><small>${esc(p.cat)} · stock ${fmt(b)}</small></div>
+    <span class="after num">${has(q) && q > 0 ? (bad ? `<span class="rem">max ${fmt(b)}</span>` : `→ ${fmt(out ? b - q : b + q)}`) : ''}</span>
+    <button class="cell num ${has(q) && q > 0 ? (bad ? 'bad' : out ? 'okout' : 'ok') : ''}" data-act="recv">${has(q) && q > 0 ? (out ? '−' : '+') + fmt(q) : ''}</button>
+  </div>`
+}
+function receptionHtml() {
+  const out = ui.recv.kind === 'out';
+  return `<div class="mode-banner ${out ? 'out' : 'in'}"><div class="mb-title">${out ? '↩ Retrait de marchandise' : '📦 Réception de marchandise'}</div><button class="mb-back" data-act="recv-cancel">✕ Annuler</button></div>
+  <div class="seg"><button class="in ${out ? '' : 'on'}" data-act="recv-kind" data-k="in">📦 Réception (+)</button><button class="out ${out ? 'on' : ''}" data-act="recv-kind" data-k="out">↩ Retrait (−)</button></div>
+  ${filtersHtml(true)}`
+}
+function recvLines() { return Object.entries(ui.recv.qty).filter(([, q]) => q > 0).map(([pid, q]) => ({p: prod(pid), q})).filter(l => l.p) }
+function recvActionsHtml() {
+  const lines = recvLines(), total = lines.reduce((s, l) => s + l.q, 0), out = ui.recv.kind === 'out';
+  return `<button class="big recv-go ${out ? 'out' : 'in'}" data-act="recv-save" ${lines.length ? '' : 'disabled'}>${lines.length ? `Valider ${out ? 'le retrait' : 'la réception'} · ${lines.length} article${lines.length > 1 ? 's' : ''} (${fmt(total)})` : out ? 'Saisissez les quantités retirées' : 'Saisissez les quantités reçues'}</button>`
+}
+// Le bouton Valider est aussi dans le pavé : pas besoin de le fermer pour valider.
+function refreshRecvTotal() {
+  if (ui.view !== 'reception') return;
+  const foot = $('#recvFoot'); if (foot) foot.innerHTML = recvActionsHtml();
+  const lines = recvLines(), total = lines.reduce((s, l) => s + l.q, 0), out = ui.recv.kind === 'out', go = $('#dockGo');
+  go.className = 'dock-go ' + (out ? 'out' : 'in');
+  go.disabled = !lines.length;
+  go.textContent = lines.length ? `✓ Valider ${out ? 'le retrait' : 'la réception'} · ${lines.length} article${lines.length > 1 ? 's' : ''} (${fmt(total)})` : (out ? 'Tapez la quantité retirée' : 'Tapez la quantité reçue')
+}
+$('#dockGo').addEventListener('click', () => saveReception());
+async function saveReception() {
+  closeDock();
+  const lines = recvLines(), out = ui.recv.kind === 'out';
+  if (!lines.length) return;
+  const bad = out ? lines.filter(l => l.q > moveBase(l.p)) : [];
+  if (bad.length) return alertBox('Quantité trop grande', `Retrait impossible : ${bad.map(l => `${esc(l.p.name)} (max ${fmt(moveBase(l.p))})`).join(', ')}.`);
+  const ok = lines.length === 1 || await modal({title: out ? 'Valider le retrait ?' : 'Valider la réception ?', body: `<div class="mlist">${lines.map(l => `<div class="it"><span>${esc(l.p.name)}</span><b class="${out ? 'rem' : 'add'}">${out ? '−' : '+'}${fmt(l.q)}</b></div>`).join('')}</div>`,
+    actions: [{label: 'Corriger', value: false}, {label: 'Valider', value: true, cls: 'pri'}]});
+  if (!ok) return;
+  const batch = uid(), ts = Date.now();
+  ui.lastRecvKind = ui.recv.kind;
+  for (const l of lines) {
+    const m = {id: uid(), batch, pid: l.p.id, kind: ui.recv.kind, qty: l.q, ts, phase: movePhase(), adj: S.day.phase === 'count' && has(S.day.counts[l.p.id])};
+    S.day.moves.push(m); applyMove(m)
+  }
+  save();
+  closeReception();
+  offerUndo(lines.length === 1 ? `✓ ${out ? 'Retrait' : 'Réception'} : ${out ? '−' : '+'}${fmt(lines[0].q)} ${lines[0].p.name}` : `✓ ${out ? 'Retrait' : 'Réception'} enregistré${out ? '' : 'e'} : ${lines.length} articles`, () => { S.day.moves.filter(m => m.batch === batch && !m.deleted).forEach(m => applyMove(m, -1)); S.day.moves = S.day.moves.filter(m => m.batch !== batch); save(); render(); toast(out ? 'Retrait annulé' : 'Réception annulée') })
+}
+async function cancelReception() {
+  if (recvLines().length && !await confirmBox('Abandonner la saisie ?', 'Les quantités tapées ne seront pas enregistrées.', 'Abandonner', 'Continuer la saisie', true)) return;
+  closeReception()
+}
+
+/* ---------- Barre d'action ---------- */
+function actionsHtml() {
+  const ph = S.day.phase;
+  if (ph === 'count') return `<button class="big" data-act="tosell">Comptage terminé — passer aux ventes ›</button>`;
+  if (ph === 'sell') return `<button class="big ghost" data-act="tocount">‹ Comptage</button><button class="big" data-act="toclose">Passer à la clôture ›</button>`;
+  return `<button class="big ghost" data-act="tosell2">‹ Ventes</button><button class="big" data-act="finish">✓ Terminer la journée</button>`
+}
+
+/* ---------- Mise à jour d'une seule ligne ---------- */
+function updateRow(pid) {
+  const row = rowEl(pid), p = prod(pid);
+  if (!row || !p) return;
+  const html = ui.view === 'reception' ? recvRowHtml(p) : S.day.phase === 'count' ? countRowHtml(p) : S.day.phase === 'sell' ? sellRowHtml(p) : pumpRowHtml(p);
+  const t = document.createElement('div'); t.innerHTML = html.trim();
+  const fresh = t.firstElementChild;
+  if (sel && sel.pid === pid) fresh.classList.add('sel');
+  row.replaceWith(fresh);
+  if (S.day.phase === 'close') $$('[data-group]').forEach(g => { const ids = g.dataset.group.split(','); g.textContent = ids.filter(i => has(S.day.pumps[i])).length + '/' + ids.length })
+}
+
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const ph = t.closest('[data-phase]'); if (ph) return goPhase(ph.dataset.phase);
+  const chip = t.closest('[data-cat]'); if (chip && (ui.view === 'main' || ui.view === 'reception')) { ui.cat = chip.dataset.cat; closeDock(); render(); return }
+  const act = t.closest('[data-act]');
+  const row = t.closest('[data-row]');
+  if (act) {
+    const a = act.dataset.act, pid = row?.dataset.row;
+    if (a === 'movelog') return moveLog(act.dataset.pid);
+    if (a === 'count') return openDock(pid, 'count');
+    if (a === 'recv') return openDock(pid, 'recv');
+    if (a === 'recv-kind') { const keep = sel?.type === 'recv' ? sel.pid : null; ui.recv.kind = act.dataset.k; closeDock(); render(); if (keep) openDock(keep, 'recv'); return }
+    if (a === 'stockmove') return openReception(pid);
+    if (a === 'tip-close') { try { localStorage.setItem(TIP_KEY, '1') } catch {} act.closest('.tip').remove(); requestAnimationFrame(syncHeadOffset); return }
+    if (a === 'recv-save') return saveReception();
+    if (a === 'recv-cancel') return cancelReception();
+    if (a === 'pump') return openDock(pid, 'pump');
+    if (a === 'sell') return sell(pid, num(act.dataset.q));
+    if (a === 'sellN') return sellDialog(pid);
+    if (a === 'salelog') return saleLog(act.dataset.pid || null);
+    if (a === 'clearq') { ui.q = ''; render(); scope().querySelector('#q')?.focus(); return }
+    if (a === 'tosell') return goPhase('sell');
+    if (a === 'tocount') return goPhase('count');
+    if (a === 'toclose') return goPhase('close');
+    if (a === 'tosell2') return goPhase('sell');
+    if (a === 'goclose') return goPhase('close');
+    if (a === 'finish') return finishDay();
+    if (a === 'newday') { ui.done = null; ui.cat = ''; ui.q = ''; render(); scrollTo({top: 0}); return }
+    if (a === 'reprint') { const h = S.history[0]; if (h) printReport(h); return }
+    if (a === 'share') return shareBackup();
+    return adminAction(a, act)
+  }
+  // Toucher une ligne en phase de comptage = compter cet article.
+  if (row && row.dataset.input && (ui.view === 'main' || ui.view === 'reception')) openDock(row.dataset.row, row.dataset.input)
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') {
+    ui.q = e.target.value;
+    const pos = e.target.selectionStart;
+    const list = visibleStocks(), sc = ui.view === 'reception' ? $('#recvWin') : document, sheet = sc.querySelector('.sheet');
+    if (sheet) sheet.innerHTML = sheet.firstElementChild.outerHTML + (list.length ? list.map(ui.view === 'reception' ? recvRowHtml : S.day.phase === 'sell' ? sellRowHtml : countRowHtml).join('') : '<div class="empty">Aucun article trouvé</div>');
+    const clear = sc.querySelector('.search [data-act="clearq"]');
+    if (!clear && ui.q) sc.querySelector('.search').insertAdjacentHTML('beforeend', '<button data-act="clearq" aria-label="Effacer">✕</button>');
+    if (clear && !ui.q) clear.remove();
+    e.target.setSelectionRange(pos, pos)
+  }
+});
+$('#btnAdmin').addEventListener('click', () => { closeDock(); hideUndo(); ui.view = ui.view === 'main' ? 'admin' : 'main'; history.pushState({v: ui.view}, ''); render(); scrollTo({top: 0}) });
+addEventListener('popstate', () => { if (ui.view === 'reception') { closeReception(); return } if (ui.view !== 'main') { ui.view = ui.view.startsWith('admin-') ? 'admin' : 'main'; render() } });
+
+/* ---------- Changer d'étape ---------- */
+async function goPhase(target) {
+  const cur = S.day.phase;
+  if (ui.done) return;
+  if (target === cur) return;
+  closeDock();
+  if (target === 'sell' && cur === 'count') {
+    const missing = stocks().filter(p => !has(S.day.counts[p.id]));
+    if (missing.length) {
+      const r = await modal({title: 'Comptage incomplet', body: `<p>${missing.length} article${missing.length > 1 ? 's ne sont pas comptés' : ' n’est pas compté'}.</p><div class="list-issues">${missing.slice(0, 40).map(p => `<div>${esc(p.name)} <small style="color:var(--muted)">${esc(p.cat)}</small></div>`).join('')}${missing.length > 40 ? '<div>…</div>' : ''}</div>`, actions: [{label: 'Passer quand même', value: 'skip'}, {label: 'Compléter', value: 'fill', cls: 'pri'}]});
+      if (r === 'fill') { ui.cat = ''; ui.q = ''; render(); return openDock(missing[0].id, 'count') }
+      if (r !== 'skip') return
+    }
+  }
+  if (target === 'count' && cur !== 'count') {
+    const used = activeSales(S.day).length || S.day.moves.some(m => m.phase !== 'count');
+    if (used) return alertBox('Retour au comptage impossible', 'Des ventes ou des mouvements ont déjà été enregistrés après le comptage. Supprimez-les d’abord si vous devez recompter.');
+  }
+  hideUndo();
+  S.day.phase = target; save();
+  ui.q = '';
+  render(); scrollTo({top: 0})
+}
+
+/* ---------- Ventes ---------- */
+// Anti double-toucher : une 2e vente sur la même ligne en moins de 0,8 s est ignorée.
+let lastSaleTap = {pid: null, ts: 0};
+function sell(pid, qty) {
+  const p = prod(pid), s = stockOf(p);
+  if (lastSaleTap.pid === pid && Date.now() - lastSaleTap.ts < 800) return;
+  if (qty > s.current) return toast(`Stock insuffisant : ${fmt(s.current)} en stock`);
+  lastSaleTap = {pid, ts: Date.now()};
+  const sale = {id: uid(), pid, qty, ts: Date.now()};
+  S.day.sales.push(sale); save(); updateRow(pid); refreshSalesBar();
+  flashRow(pid);
+  navigator.vibrate?.(40);
+  offerUndo(`✓ ${qty} × ${p.name} vendu${qty > 1 ? 's' : ''} — stock ${fmt(stockOf(p).current)}`, () => { S.day.sales = S.day.sales.filter(x => x.id !== sale.id); save(); updateRow(pid); refreshSalesBar(); toast('Vente annulée') })
+}
+// Une vente supprimée reste dans le journal (barrée) et peut être rétablie.
+function removeSale(id) {
+  const sale = S.day.sales.find(x => x.id === id); if (!sale) return;
+  sale.deleted = Date.now(); save(); updateRow(sale.pid); refreshSalesBar()
+}
+function restoreSale(id) {
+  const sale = S.day.sales.find(x => x.id === id); if (!sale) return false;
+  const p = prod(sale.pid);
+  if (sale.qty > stockOf(p).current) { toast(`Impossible : seulement ${fmt(stockOf(p).current)} en stock`); return false }
+  delete sale.deleted; save(); updateRow(sale.pid); refreshSalesBar(); return true
+}
+function flashRow(pid) {
+  const row = document.querySelector(`[data-row="${CSS.escape(pid)}"]`);
+  if (!row) return;
+  row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash')
+}
+function refreshSalesBar() {
+  const bar = $('.salesbar b'); if (!bar) return;
+  const n = activeSales(S.day).length, total = sumQty(activeSales(S.day));
+  bar.textContent = n ? `${n} vente${n > 1 ? 's' : ''} · ${fmt(total)} article${total > 1 ? 's' : ''}` : 'aucune'
+}
+// Journal des ventes : la plus récente en haut. Supprimer demande une confirmation ;
+// une vente supprimée reste visible (barrée) avec « Rétablir ».
+function saleItemHtml(x) {
+  const name = esc(prod(x.pid)?.name || '?');
+  if (x.deleted) return `<div class="it gone" data-sale="${x.id}"><span><s><b>${fmt(x.qty)} ×</b> ${name}</s><small>${clock(x.ts)} · supprimée à ${clock(x.deleted)}</small></span><button class="btn" data-restore="${x.id}">Rétablir</button></div>`;
+  return `<div class="it" data-sale="${x.id}"><span><b>${fmt(x.qty)} ×</b> ${name}<small>${clock(x.ts)}</small></span><button class="del" data-askdel="${x.id}" aria-label="Supprimer cette vente">🗑</button></div>`
+}
+function saleLog(pid = null) {
+  hideUndo();
+  const list = () => S.day.sales.filter(x => !pid || x.pid === pid).sort((a, b) => b.ts - a.ts);
+  const body = list().length ? `<div class="mlist">${list().map(saleItemHtml).join('')}</div>` : '<p>Aucune vente enregistrée.</p>';
+  modal({title: pid ? 'Ventes — ' + prod(pid).name : 'Ventes de la soirée', body, actions: [{label: 'Fermer', value: null, cls: 'pri'}], onOpen: (dlg) => {
+    const redraw = id => { const it = dlg.querySelector(`[data-sale="${id}"]`), x = S.day.sales.find(y => y.id === id); if (it && x) it.outerHTML = saleItemHtml(x) };
+    dlg.addEventListener('click', e => {
+      const ask = e.target.closest('[data-askdel]');
+      if (ask) {
+        const it = ask.closest('.it'), x = S.day.sales.find(y => y.id === ask.dataset.askdel);
+        it.innerHTML = `<span class="ask">Supprimer <b>${fmt(x.qty)} × ${esc(prod(x.pid)?.name || '')}</b> ?</span><span class="askbtns"><button class="btn" data-keep="${x.id}">Non</button><button class="btn danger" data-confirmdel="${x.id}">Oui, supprimer</button></span>`;
+        return
+      }
+      const keep = e.target.closest('[data-keep]'); if (keep) return redraw(keep.dataset.keep);
+      const yes = e.target.closest('[data-confirmdel]');
+      if (yes) { removeSale(yes.dataset.confirmdel); redraw(yes.dataset.confirmdel); return }
+      const back = e.target.closest('[data-restore]');
+      if (back && restoreSale(back.dataset.restore)) { redraw(back.dataset.restore); toast('Vente rétablie') }
+    })
+  }})
+}
+// Fenêtre « Autre quantité » pour une vente.
+function sellDialog(pid) {
+  const p = prod(pid);
+  let pad;
+  modal({title: 'Vente — ' + p.name, actions: [], body: `<div class="qty num empty" id="qv">Quantité</div><div class="hint" id="qh"></div><div class="pad pad-mini" id="qpad"></div><button class="go" id="qgo">Valider la vente</button>`,
+    onOpen: (dlg, close) => {
+      const refresh = () => {
+        const v = pad.value() || 0, e = pad.expr, c = stockOf(p).current, qv = dlg.querySelector('#qv');
+        qv.classList.toggle('empty', !e); qv.textContent = e ? fmt(v) : 'Quantité';
+        const calc = isCalc(e) ? esc(prettyExpr(e)) + ' = ' + fmt(v) + ' · ' : '';
+        dlg.querySelector('#qh').innerHTML = calc + (v > c ? `<span class="bad">Seulement ${fmt(c)} en stock</span>` : v ? `Stock restant : <b>${fmt(c - v)}</b>` : `En stock : ${fmt(c)}`);
+        dlg.querySelector('#qgo').disabled = !(v > 0) || v > c
+      };
+      pad = new Pad(dlg.querySelector('#qpad'), ['7','8','9','4','5','6','1','2','3','*','0','bs'], {onInput: refresh});
+      dlg.querySelector('#qgo').addEventListener('click', () => { const v = pad.value(); if (v > 0) { close(true); sell(pid, v) } });
+      refresh()
+    }})
+}
+
+/* ---------- Livraisons et retraits ---------- */
+// Journal des mouvements d'un article : supprimer demande confirmation, une ligne supprimée reste barrée.
+function moveItemHtml(m) {
+  const label = `${m.kind === 'in' ? '+' : '−'}${fmt(m.qty)} ${m.kind === 'in' ? 'livraison' : 'retrait'}`;
+  if (m.deleted) return `<div class="it gone" data-mv="${m.id}"><span><s>${label}</s><small>${clock(m.ts)} · supprimé à ${clock(m.deleted)}</small></span><button class="btn" data-mrestore="${m.id}">Rétablir</button></div>`;
+  return `<div class="it" data-mv="${m.id}"><span class="${m.kind === 'in' ? 'add' : 'rem'}">${label}<small>${clock(m.ts)}${m.phase === 'count' ? '' : ' · après comptage'}</small></span><button class="del" data-maskdel="${m.id}" aria-label="Supprimer">🗑</button></div>`
+}
+function moveLog(pid) {
+  hideUndo();
+  const p = prod(pid), list = S.day.moves.filter(m => m.pid === pid).sort((a, b) => b.ts - a.ts);
+  modal({title: 'Mouvements — ' + p.name, body: list.length ? `<div class="mlist">${list.map(moveItemHtml).join('')}</div>` : '<p>Aucun mouvement aujourd’hui.</p>', actions: [{label: 'Fermer', value: null, cls: 'pri'}], onOpen: dlg => {
+    const redraw = id => { const it = dlg.querySelector(`[data-mv="${id}"]`), m = S.day.moves.find(x => x.id === id); if (it && m) it.outerHTML = moveItemHtml(m) };
+    dlg.addEventListener('click', e => {
+      const ask = e.target.closest('[data-maskdel]');
+      if (ask) { const m = S.day.moves.find(x => x.id === ask.dataset.maskdel); ask.closest('.it').innerHTML = `<span class="ask">Supprimer <b>${m.kind === 'in' ? '+' : '−'}${fmt(m.qty)}</b> ?</span><span class="askbtns"><button class="btn" data-mkeep="${m.id}">Non</button><button class="btn danger" data-mdel="${m.id}">Oui, supprimer</button></span>`; return }
+      const keep = e.target.closest('[data-mkeep]'); if (keep) return redraw(keep.dataset.mkeep);
+      const del = e.target.closest('[data-mdel]');
+      if (del) {
+        const m = S.day.moves.find(x => x.id === del.dataset.mdel);
+        if (m.kind === 'in' && m.qty > moveBase(p)) return toast(`Impossible : le stock deviendrait négatif`);
+        m.deleted = Date.now(); applyMove(m, -1); save(); updateRow(pid); redraw(m.id); return
+      }
+      const back = e.target.closest('[data-mrestore]');
+      if (back) {
+        const m = S.day.moves.find(x => x.id === back.dataset.mrestore);
+        if (m.kind === 'out' && m.qty > moveBase(p)) return toast(`Impossible : seulement ${fmt(moveBase(p))} en stock`);
+        delete m.deleted; applyMove(m); save(); updateRow(pid); redraw(m.id); toast('Mouvement rétabli')
+      }
+    })
+  }})
+}
+
+/* ---------- Fin de journée ---------- */
+async function finishDay() {
+  closeDock();
+  const pumps = pumpList();
+  const lower = pumps.filter(p => pumpOf(p).status === 'lower');
+  if (lower.length) {
+    await alertBox('Index à corriger', `Le nouvel index de ${lower.map(p => esc(p.name)).join(', ')} est plus petit que l’ancien.`);
+    return openDock(lower[0].id, 'pump')
+  }
+  const empty = pumps.filter(p => pumpOf(p).status === 'empty');
+  if (empty.length) {
+    const r = await modal({title: 'Index manquants', body: `<p>${empty.length} index de pompe ne sont pas saisis. Ils garderont leur ancien index.</p>`, actions: [{label: 'Terminer quand même', value: 'go'}, {label: 'Saisir', value: 'fill', cls: 'pri'}]});
+    if (r === 'fill') return openDock(empty[0].id, 'pump');
+    if (r !== 'go') return
+  }
+  if (!await confirmBox('Terminer la journée ?', `La journée du <b>${fmtDate(S.day.date)}</b> sera archivée et imprimée, et une sauvegarde sera téléchargée. Les stocks du soir deviendront les stocks de départ de demain.`, '✓ Terminer et imprimer')) return;
+  hideUndo();
+  const archive = {date: S.day.date, closedAt: new Date().toISOString(), day: clone(S.day), products: clone(S.products)};
+  S.history = [archive, ...S.history.filter(h => h.date !== archive.date)].slice(0, KEEP_DAYS);
+  for (const p of S.products) {
+    if (p.kind === 'pump') { const s = pumpOf(p, archive.day); if (s.val !== null) p.prev = s.val }
+    else p.prev = Math.max(0, stockOf(p, archive.day).current)
+  }
+  S.day = blankDay(todayStr());
+  save();
+  ui.done = archive.date; ui.cat = ''; ui.q = '';
+  render(); scrollTo({top: 0});
+  try { downloadBackup() } catch {}
+  setTimeout(() => printReport(archive), 1200)
+}
+function doneHtml() {
+  return `<div class="finished"><div class="ok">✓</div><h2>Journée du ${fmtDate(ui.done)} terminée</h2><p>Les stocks du soir sont prêts pour demain. Une sauvegarde a été téléchargée.</p>
+  <div class="btns"><button class="btn pri" style="height:54px" data-act="newday">Commencer la nouvelle journée</button><button class="btn" data-act="reprint">🖨 Imprimer à nouveau</button>${navigator.canShare ? '<button class="btn" data-act="share">📤 Envoyer la sauvegarde (Drive, e-mail…)</button>' : ''}</div></div>`
+}
+
+/* =====================================================================
+   IMPRESSION
+   ===================================================================== */
+function reportHtml(a) {
+  const d = a.day, products = a.products.filter(p => p.active), cats = [...new Set(products.filter(p => p.kind === 'stock').sort(byPos).map(p => p.cat))];
+  const sum = salesSummary(d, a.products);
+  const rows = cats.map(c => `<tr class="cat"><td colspan="8">${esc(c)}</td></tr>` + products.filter(p => p.kind === 'stock' && p.cat === c).sort(byPos).map(p => {
+    const s = stockOf(p, d);
+    return `<tr><td>${esc(p.name)}</td><td>${fmt(s.prev)}</td><td>${s.totalIn ? '+' + fmt(s.totalIn) : ''}</td><td>${s.totalOut ? '−' + fmt(s.totalOut) : ''}</td><td>${s.counted === null ? '—' : fmt(s.counted)}</td><td>${s.sales ? fmt(s.sales) : ''}</td><td>${fmt(s.current)}</td><td><b>${fmt(s.sold)}</b></td></tr>`
+  }).join('')).join('');
+  const pumps = products.filter(p => p.kind === 'pump').sort(byPos);
+  const prows = pumps.map(p => { const s = pumpOf(p, d); return `<tr><td>${esc(p.name)}</td><td>${fuelLabel(p.name)}</td><td>${fmtIndex(s.prev)}</td><td>${s.val === null ? '—' : fmtIndex(s.val)}</td><td>${s.liters === null ? '' : fmt(s.liters)}</td></tr>` }).join('');
+  return `<h1>Inventaire du ${fmtDate(a.date)}</h1>
+  <div class="sum"><span>Pellets : <b>${fmt(sum.pellets.pallets)} palettes</b> (${fmt(sum.pellets.bags)} sacs)</span><span>Gaz : <b>${fmt(sum.gas.bottles)}</b> bouteilles</span></div>
+  <table><thead><tr><th>Article</th><th>Départ</th><th>Livré</th><th>Retiré</th><th>Compté</th><th>Ventes après</th><th>Stock final</th><th>Vendu</th></tr></thead><tbody>${rows}</tbody></table>
+  ${prows ? `<h2 class="pb">Pompes — ${fmtDate(a.date)}</h2><table><thead><tr><th>Pompe</th><th>Carburant</th><th>Ancien index</th><th>Nouvel index</th><th>Litres</th></tr></thead><tbody>${prows}</tbody></table>` : ''}`
+}
+// Le rapport reste dans la page après l'impression (Android imprime de façon différée).
+function printReport(a) {
+  $('#printRoot').innerHTML = reportHtml(a);
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { window.print() } catch { toast('Impression impossible') } }))
+}
+
+/* =====================================================================
+   SAUVEGARDES
+   ===================================================================== */
+function backupFile() {
+  const name = `inventaire-${todayStr()}.json`;
+  return new File([JSON.stringify(S, null, 1)], name, {type: 'application/json'})
+}
+function downloadBackup() {
+  const f = backupFile(), url = URL.createObjectURL(f), a = document.createElement('a');
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  S.lastBackup = new Date().toISOString(); save()
+}
+async function shareBackup() {
+  const f = backupFile();
+  if (navigator.canShare && navigator.canShare({files: [f]})) {
+    try { await navigator.share({files: [f], title: 'Sauvegarde inventaire'}); S.lastBackup = new Date().toISOString(); save() } catch {}
+  } else { downloadBackup(); toast('Sauvegarde téléchargée') }
+}
+// Import : ancienne version (format V200) ou sauvegarde de cette version. La source n'est jamais modifiée.
+function fromCurrentFormat(raw) {
+  if (!raw || !Array.isArray(raw.products) || !raw.products.length) throw new Error('format');
+  if (raw.v === 3) return normalize(raw);
+  const products = raw.products.map((p, i) => ({id: String(p.id || 'p' + i), name: String(p.name), cat: p.type === 'pump' ? '' : String(p.category || 'Autres'), kind: p.type === 'pump' ? 'pump' : 'stock', prev: num(p.prev), active: p.active !== false, pos: Number.isFinite(Number(p.position)) ? Number(p.position) : i}));
+  const categories = Array.isArray(raw.categories) && raw.categories.length ? raw.categories.filter(c => c && products.some(p => p.cat === c)) : [...new Set(products.filter(p => p.kind === 'stock').map(p => p.cat))];
+  return normalize({v: 3, categories, products, day: blankDay(), history: []})
+}
+async function importFrom(raw, source) {
+  let next;
+  try { next = fromCurrentFormat(raw) } catch { return alertBox('Import impossible', 'Ce fichier n’est pas une sauvegarde d’inventaire reconnue.') }
+  if (!await confirmBox('Importer les articles ?', `${next.products.filter(p => p.kind === 'stock').length} articles et ${next.products.filter(p => p.kind === 'pump').length} pompes seront chargés depuis ${source}, avec leurs stocks et index de départ. Les saisies du jour en cours seront remplacées. ${source === 'l’ancienne version' ? 'L’ancienne version n’est pas modifiée.' : ''}`, 'Importer')) return;
+  if (raw.v !== 3) next.history = S.history;
+  S = next; save(); ui.view = 'main'; ui.cat = ''; ui.done = null; render(); toast('✓ Import terminé')
+}
+function readCurrent() { try { const t = localStorage.getItem(CURRENT_KEY); return t ? JSON.parse(t) : null } catch { return null } }
+
+/* =====================================================================
+   ADMINISTRATION
+   ===================================================================== */
+function adminHtml() {
+  const back = (to, label) => `<div class="admin-nav"><button class="back" data-act="${to}">‹ ${label}</button><h2>${ui.view === 'admin' ? 'Administration' : ui.view === 'admin-products' ? 'Articles' : ui.view === 'admin-cats' ? 'Catégories' : 'Historique'}</h2></div>`;
+  const item = (act, ic, title, sub) => `<button data-act="${act}"><span class="ic">${ic}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="ch">›</span></button>`;
+  if (ui.view === 'admin') {
+    const cur = readCurrent();
+    return back('adm-close', 'Inventaire') + `
+    <div class="section-title">Journée</div><div class="menu">${item('adm-history', '📅', 'Historique', 'Voir ou réimprimer les jours terminés')}</div>
+    <div class="section-title">Articles</div><div class="menu">${item('adm-products', '📦', 'Articles et ordre de parcours', 'Ajouter, modifier, ranger dans l’ordre du magasin')}${item('adm-cats', '🏷️', 'Catégories', 'Ajouter, renommer, ordonner')}</div>
+    <div class="section-title">Données</div><div class="menu">
+      ${cur ? item('adm-import-current', '⤵️', 'Importer depuis l’ancienne version', 'Articles, catégories, stocks et index — sans la modifier') : ''}
+      ${item('adm-import-file', '📂', 'Restaurer une sauvegarde', 'Fichier .json de cette version ou de l’ancienne')}
+      ${item('adm-backup', '💾', 'Télécharger une sauvegarde', S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleString('fr-BE', {dateStyle: 'short', timeStyle: 'short'}) : 'Aucune sauvegarde pour l’instant')}
+      ${navigator.canShare ? item('adm-share', '📤', 'Envoyer une sauvegarde', 'Vers Google Drive, e-mail, WhatsApp…') : ''}
+    </div><input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <p style="color:var(--muted);font-size:13px;margin:16px 4px">Inventaire — version 3</p>`
+  }
+  if (ui.view === 'admin-products') {
+    const all = S.products.slice().sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'pump' ? 1 : -1) || byPos(a, b));
+    const st = all.filter(p => p.kind === 'stock'), pu = all.filter(p => p.kind === 'pump');
+    const row = (p, i, arr) => `<div class="prow ${p.active ? '' : 'off'}"><button class="mv" data-act="adm-up" data-id="${p.id}" ${i === 0 ? 'disabled' : ''} aria-label="Monter">↑</button><button class="mv" data-act="adm-down" data-id="${p.id}" ${i === arr.length - 1 ? 'disabled' : ''} aria-label="Descendre">↓</button><span class="pn"><b>${esc(p.name)}</b><small>${p.kind === 'pump' ? 'Pompe · index ' + fmtIndex(p.prev) : esc(p.cat) + ' · stock ' + fmt(p.prev)}${p.active ? '' : ' · masqué'}</small></span><button class="btn" data-act="adm-edit" data-id="${p.id}">Modifier</button></div>`;
+    return back('adm-home', 'Administration') + `<p style="color:var(--muted);font-size:14px;margin:0 4px 10px">L’ordre ci-dessous est l’ordre de la liste « Tout » : rangez les articles dans l’ordre où vous faites le tour du magasin.</p>
+    <div class="menu">${st.map(row).join('')}</div><button class="btn pri" style="margin:8px 0 18px" data-act="adm-add">+ Ajouter un article</button>
+    <div class="section-title">Pompes</div><div class="menu">${pu.map(row).join('')}</div>`
+  }
+  if (ui.view === 'admin-cats') {
+    return back('adm-home', 'Administration') + `<div class="menu">${S.categories.map((c, i, arr) => `<div class="prow"><button class="mv" data-act="adm-cup" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mv" data-act="adm-cdown" data-i="${i}" ${i === arr.length - 1 ? 'disabled' : ''}>↓</button><span class="pn"><b>${esc(c)}</b><small>${stocks().filter(p => p.cat === c).length} articles</small></span><button class="btn" data-act="adm-cedit" data-i="${i}">Renommer</button></div>`).join('')}</div><button class="btn pri" style="margin-top:8px" data-act="adm-cadd">+ Ajouter une catégorie</button>`
+  }
+  return back('adm-home', 'Administration') + `<div class="menu">${S.history.length ? S.history.map((h, i) => `<div class="prow" style="grid-template-columns:1fr auto auto"><span class="pn"><b>${fmtDate(h.date)}</b><small>Terminée à ${clock(h.closedAt)}</small></span><button class="btn" data-act="adm-hview" data-i="${i}">Voir</button><button class="btn" data-act="adm-hprint" data-i="${i}">Imprimer</button></div>`).join('') : '<div class="empty">Aucune journée terminée pour l’instant.</div>'}</div>`
+}
+function swapPos(a, b) { const t = a.pos; a.pos = b.pos; b.pos = t }
+async function adminAction(a, el) {
+  const go = v => { ui.view = v; render(); scrollTo({top: 0}) };
+  if (a === 'adm-close') { ui.view = 'main'; render(); return }
+  if (a === 'adm-home') return go('admin');
+  if (a === 'adm-history') return go('admin-history');
+  if (a === 'adm-products') return go('admin-products');
+  if (a === 'adm-cats') return go('admin-cats');
+  if (a === 'adm-backup') { downloadBackup(); toast('Sauvegarde téléchargée'); return render() }
+  if (a === 'adm-share') return shareBackup();
+  if (a === 'adm-import-current') return importFrom(readCurrent(), 'l’ancienne version');
+  if (a === 'adm-import-file') { const f = $('#fileIn'); f.onchange = async () => { const file = f.files[0]; if (!file) return; try { importFrom(JSON.parse(await file.text()), 'ce fichier') } catch { alertBox('Import impossible', 'Le fichier est illisible.') } f.value = '' }; f.click(); return }
+  if (a === 'adm-up' || a === 'adm-down') {
+    const p = prod(el.dataset.id), list = S.products.filter(x => x.kind === p.kind).sort(byPos), i = list.indexOf(p), o = list[i + (a === 'adm-up' ? -1 : 1)];
+    if (o) { swapPos(p, o); save(); render() } return
+  }
+  if (a === 'adm-edit' || a === 'adm-add') return editProduct(a === 'adm-edit' ? el.dataset.id : null);
+  if (a === 'adm-cup' || a === 'adm-cdown') {
+    const i = num(el.dataset.i), j = i + (a === 'adm-cup' ? -1 : 1), c = S.categories;
+    [c[i], c[j]] = [c[j], c[i]]; save(); render(); return
+  }
+  if (a === 'adm-cedit' || a === 'adm-cadd') {
+    const i = num(el.dataset.i), old = a === 'adm-cedit' ? S.categories[i] : '';
+    pendingCatName = '';
+    const r = await modal({title: old ? 'Renommer la catégorie' : 'Nouvelle catégorie', body: `<label class="field"><span>Nom</span><input id="cn" value="${esc(old)}"></label>${old && !stocks().some(p => p.cat === old) ? '<button class="btn danger" data-delcat="1">Supprimer cette catégorie vide</button>' : ''}`,
+      actions: [{label: 'Annuler', value: null}, {label: 'Enregistrer', value: 'save', cls: 'pri'}],
+      onOpen: (dlg, close) => { dlg.querySelector('#cn').focus(); dlg.querySelector('[data-delcat]')?.addEventListener('click', () => close('del')) }});
+    if (r === 'del') { S.categories.splice(i, 1); save(); return render() }
+    const name = pendingCatName;
+    if (r !== 'save' || !name) return;
+    if (name !== old && S.categories.includes(name)) return alertBox('Nom déjà utilisé', 'Une catégorie porte déjà ce nom.');
+    if (old) { S.categories[i] = name; S.products.forEach(p => { if (p.cat === old) p.cat = name }) } else S.categories.push(name);
+    save(); render(); return
+  }
+  if (a === 'adm-hview') { const h = S.history[num(el.dataset.i)]; return modal({title: 'Inventaire du ' + fmtDate(h.date), wide: true, body: `<div class="report-view">${reportHtml(h)}</div>`, actions: [{label: 'Imprimer', value: 'p'}, {label: 'Fermer', value: null, cls: 'pri'}]}).then(r => { if (r === 'p') printReport(h) }) }
+  if (a === 'adm-hprint') return printReport(S.history[num(el.dataset.i)])
+}
+// Les champs des fenêtres sont lus avant leur fermeture.
+document.addEventListener('click', e => {
+  const b = e.target.closest('#modal .dlg-actions [data-i]');
+  if (!b) return;
+  const cn = $('#cn');
+  if (cn) pendingCatName = cn.value.trim();
+  const pf = $('#pf-name');
+  if (pf) pendingProduct = {name: pf.value.trim(), cat: $('#pf-cat')?.value, kind: $('#pf-kind').value, prev: $('#pf-prev').value, active: $('#pf-active').checked}
+}, true);
+let pendingCatName = '', pendingProduct = null;
+async function editProduct(id) {
+  const p = id ? prod(id) : null;
+  pendingProduct = null;
+  const r = await modal({title: p ? 'Modifier l’article' : 'Nouvel article', body: `
+    <label class="field"><span>Nom</span><input id="pf-name" value="${esc(p?.name || '')}"></label>
+    <label class="field"><span>Type</span><select id="pf-kind"><option value="stock" ${p?.kind !== 'pump' ? 'selected' : ''}>Article</option><option value="pump" ${p?.kind === 'pump' ? 'selected' : ''}>Pompe</option></select></label>
+    <label class="field"><span>Catégorie</span><select id="pf-cat">${S.categories.map(c => `<option ${p?.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="field"><span>${p?.kind === 'pump' ? 'Index actuel' : 'Stock de départ'}</span><input id="pf-prev" inputmode="numeric" value="${p ? esc(p.prev) : '0'}"></label>
+    <label class="check"><input type="checkbox" id="pf-active" ${!p || p.active ? 'checked' : ''}> Afficher dans l’inventaire</label>`,
+    actions: [{label: 'Annuler', value: null}, {label: 'Enregistrer', value: 'save', cls: 'pri'}]});
+  if (r !== 'save' || !pendingProduct || !pendingProduct.name) return;
+  const d = pendingProduct;
+  if (p) Object.assign(p, {name: d.name, kind: d.kind, cat: d.kind === 'pump' ? '' : d.cat, prev: num(d.prev), active: d.active});
+  else S.products.push({id: uid(), name: d.name, kind: d.kind, cat: d.kind === 'pump' ? '' : d.cat, prev: num(d.prev), active: d.active, pos: Math.max(0, ...S.products.map(x => x.pos)) + 1});
+  save(); render(); toast('✓ Article enregistré')
+}
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').then(r => r.update()).catch(() => {});
+if (firstRun) {
+  const cur = readCurrent();
+  modal({title: 'Bienvenue dans la nouvelle version', body: `<p>Pour commencer, chargez vos articles avec leurs stocks et index actuels.</p>${cur ? '<p>Vos données de l’ancienne version ont été trouvées sur cette tablette : elles seront copiées, sans être modifiées.</p>' : '<p>Aucune donnée de l’ancienne version n’a été trouvée sur cette tablette : utilisez une sauvegarde (.json).</p>'}`,
+    stack: true, actions: [{label: 'Liste par défaut', value: 'def'}, {label: 'Depuis une sauvegarde (.json)', value: 'file', cls: cur ? '' : 'pri'}, ...(cur ? [{label: 'Importer depuis l’ancienne version', value: 'cur', cls: 'pri'}] : [])]}).then(r => {
+    save();
+    if (r === 'cur') importFrom(cur, 'l’ancienne version');
+    else if (r === 'file') { ui.view = 'admin'; render(); setTimeout(() => adminAction('adm-import-file', document.body), 50) }
+  })
+}
+</script>
+</body>
+</html>
