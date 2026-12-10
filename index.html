@@ -311,18 +311,27 @@ body.dock-open #dock{display:block}
   .recvbtn span{display:none}
 }
 @media print{
-  @page{size:A4 landscape;margin:9mm}
+  /* Feuille 1 : tous les articles · feuille 2 : index des pompes · feuille 3 : pompe camion */
+  @page{size:A4 portrait;margin:8mm}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
   body > :not(#printRoot){display:none!important}
   #printRoot{display:block!important;color:#000;font-family:'IBM Plex Sans',Arial,sans-serif}
-  #printRoot h1{font-size:15pt;margin:0 0 3mm}
-  #printRoot h2{font-size:11pt;margin:5mm 0 2mm}
-  #printRoot table{width:100%;border-collapse:collapse;font-size:8.5pt}
-  #printRoot th,#printRoot td{border:1px solid #999;padding:1.2mm 1.6mm;text-align:right}
+  #printRoot .page{break-after:page}
+  #printRoot .page:last-child{break-after:auto}
+  #printRoot h1{display:flex;align-items:baseline;gap:6mm;font-size:13pt;margin:0 0 3mm}
+  #printRoot h1 small{font-size:9pt;font-weight:400}
+  #printRoot table{width:99.6%;border-collapse:collapse;table-layout:fixed;font-size:10pt}
+  #printRoot th,#printRoot td{border:1px solid #999;padding:1.5mm 2mm;text-align:right;white-space:nowrap;overflow:hidden}
   #printRoot th:first-child,#printRoot td:first-child{text-align:left}
   #printRoot th{background:#e8ecf4}
+  #printRoot .stock h1{margin-bottom:2mm}
+  #printRoot .stock table{font-size:var(--fs)}
+  #printRoot .stock tr{height:var(--rh);break-inside:avoid}
+  #printRoot .stock th,#printRoot .stock td{height:var(--rh);padding:0 1mm;line-height:1}
+  #printRoot .stock th:first-child{width:28%}
   #printRoot .cat td{background:#f4f6f9;font-weight:700;text-align:left}
-  #printRoot .sum{display:flex;gap:8mm;font-size:10pt;margin-bottom:2mm}
-  #printRoot .pb{break-before:page}
+  #printRoot .truck table{font-size:13pt}
+  #printRoot .truck td{padding:4mm 3mm}
 }
 </style>
 </head>
@@ -1145,19 +1154,27 @@ function doneHtml() {
 /* =====================================================================
    IMPRESSION
    ===================================================================== */
+const isTruck = p => /camion/i.test(p.name);
+// Trois feuilles A4 : ① tous les articles (hauteur des lignes calculée pour tenir sur une page),
+// ② les index des pompes, ③ uniquement la pompe camion.
 function reportHtml(a) {
-  const d = a.day, products = a.products.filter(p => p.active), cats = [...new Set(products.filter(p => p.kind === 'stock').sort(byPos).map(p => p.cat))];
+  const d = a.day, products = a.products.filter(p => p.active), date = fmtDate(a.date);
+  const cats = [...new Set(products.filter(p => p.kind === 'stock').sort(byPos).map(p => p.cat))];
   const sum = salesSummary(d, a.products);
-  const rows = cats.map(c => `<tr class="cat"><td colspan="8">${esc(c)}</td></tr>` + products.filter(p => p.kind === 'stock' && p.cat === c).sort(byPos).map(p => {
-    const s = stockOf(p, d);
+  let lines = 0;
+  const rows = cats.map(c => { lines++; return `<tr class="cat"><td colspan="8">${esc(c)}</td></tr>` + products.filter(p => p.kind === 'stock' && p.cat === c).sort(byPos).map(p => {
+    const s = stockOf(p, d); lines++;
     return `<tr><td>${esc(p.name)}</td><td>${fmt(s.prev)}</td><td>${s.totalIn ? '+' + fmt(s.totalIn) : ''}</td><td>${s.totalOut ? '−' + fmt(s.totalOut) : ''}</td><td>${s.counted === null ? '—' : fmt(s.counted)}</td><td>${s.sales ? fmt(s.sales) : ''}</td><td>${fmt(s.current)}</td><td><b>${fmt(s.sold)}</b></td></tr>`
-  }).join('')).join('');
-  const pumps = products.filter(p => p.kind === 'pump').sort(byPos);
-  const prows = pumps.map(p => { const s = pumpOf(p, d); return `<tr><td>${esc(p.name)}</td><td>${fuelLabel(p.name)}</td><td>${fmtIndex(s.prev)}</td><td>${s.val === null ? '—' : fmtIndex(s.val)}</td><td>${s.liters === null ? '' : fmt(s.liters)}</td></tr>` }).join('');
-  return `<h1>Inventaire du ${fmtDate(a.date)}</h1>
-  <div class="sum"><span>Pellets : <b>${fmt(sum.pellets.pallets)} palettes</b> (${fmt(sum.pellets.bags)} sacs)</span><span>Gaz : <b>${fmt(sum.gas.bottles)}</b> bouteilles</span></div>
-  <table><thead><tr><th>Article</th><th>Départ</th><th>Livré</th><th>Retiré</th><th>Compté</th><th>Ventes après</th><th>Stock final</th><th>Vendu</th></tr></thead><tbody>${rows}</tbody></table>
-  ${prows ? `<h2 class="pb">Pompes — ${fmtDate(a.date)}</h2><table><thead><tr><th>Pompe</th><th>Carburant</th><th>Ancien index</th><th>Nouvel index</th><th>Litres</th></tr></thead><tbody>${prows}</tbody></table>` : ''}`
+  }).join('') }).join('');
+  // A4 portrait : environ 268 mm disponibles pour le tableau (en-tête compris).
+  const rh = Math.min(6, 268 / (lines + 1)), fs = Math.max(5.5, Math.min(10, rh * 1.75));
+  const pumpRow = p => { const s = pumpOf(p, d); return `<tr><td>${esc(p.name)}</td><td>${fuelLabel(p.name)}</td><td>${fmtIndex(s.prev)}</td><td>${s.val === null ? '—' : fmtIndex(s.val)}</td><td>${s.liters === null ? '' : fmt(s.liters)}</td></tr>` };
+  const pumpHead = '<thead><tr><th>Pompe</th><th>Carburant</th><th>Ancien index</th><th>Nouvel index</th><th>Litres</th></tr></thead>';
+  const pumps = products.filter(p => p.kind === 'pump').sort(byPos), truck = pumps.filter(isTruck), others = pumps.filter(p => !isTruck(p));
+  return `<section class="page stock" style="--rh:${rh.toFixed(2)}mm;--fs:${fs.toFixed(1)}pt">
+    <h1>Inventaire — ${date}<small>Pellets : <b>${fmt(sum.pellets.pallets)} palettes</b> (${fmt(sum.pellets.bags)} sacs) · Gaz : <b>${fmt(sum.gas.bottles)}</b> bouteilles</small></h1>
+    <table><thead><tr><th>Article</th><th>Départ</th><th>Livré</th><th>Retiré</th><th>Compté</th><th>Ventes après</th><th>Stock final</th><th>Vendu</th></tr></thead><tbody>${rows}</tbody></table>
+  </section>${others.length ? `<section class="page"><h1>Carburants — ${date}</h1><table>${pumpHead}<tbody>${others.map(pumpRow).join('')}</tbody></table></section>` : ''}${truck.length ? `<section class="page truck"><h1>Pompe camion — ${date}</h1><table>${pumpHead}<tbody>${truck.map(pumpRow).join('')}</tbody></table></section>` : ''}`
 }
 // Le rapport reste dans la page après l'impression (Android imprime de façon différée).
 function printReport(a) {
