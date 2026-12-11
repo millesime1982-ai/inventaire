@@ -915,7 +915,8 @@ async function cancelReception() {
 function actionsHtml() {
   const ph = S.day.phase;
   if (ph === 'count') return `<button class="big" data-act="tosell">Comptage terminé — passer aux ventes ›</button>`;
-  if (ph === 'sell') return `<button class="big ghost" data-act="tocount">‹ Comptage</button><button class="big" data-act="toclose">Passer à l’index ›</button>`;
+  // « ‹ Comptage » seulement tant qu'aucune vente ni aucun mouvement n'est enregistré (après, le retour est refusé).
+  if (ph === 'sell') return (canBackToCount() ? `<button class="big ghost" data-act="tocount">‹ Comptage</button>` : '') + `<button class="big" data-act="toclose">Passer à l’index ›</button>`;
   return `<button class="big ghost" data-act="tosell2">‹ Ventes</button><button class="big" data-act="finish">✓ Terminer la journée</button>`
 }
 
@@ -985,6 +986,10 @@ $('#btnAdmin').addEventListener('click', () => { closeDock(); hideUndo(); ui.vie
 addEventListener('popstate', () => { if (ui.view === 'reception') { closeReception(); return } if (ui.view !== 'main') { ui.view = ui.view.startsWith('admin-') ? 'admin' : 'main'; render() } });
 
 /* ---------- Changer d'étape ---------- */
+// Retour au comptage possible tant qu'aucune vente ni aucun mouvement n'a été enregistré après le comptage.
+function canBackToCount() {
+  return !(activeSales(S.day).length || S.day.moves.some(m => m.phase !== 'count'));
+}
 async function goPhase(target) {
   const cur = S.day.phase;
   if (ui.done) return;
@@ -999,8 +1004,7 @@ async function goPhase(target) {
     }
   }
   if (target === 'count' && cur !== 'count') {
-    const used = activeSales(S.day).length || S.day.moves.some(m => m.phase !== 'count');
-    if (used) return alertBox('Retour au comptage impossible', 'Des ventes ou des mouvements ont déjà été enregistrés après le comptage. Supprimez-les d’abord si vous devez recompter.');
+    if (!canBackToCount()) return alertBox('Retour au comptage impossible', 'Des ventes ou des mouvements ont déjà été enregistrés après le comptage. Supprimez-les d’abord si vous devez recompter.');
   }
   hideUndo();
   S.day.phase = target; save();
@@ -1039,6 +1043,8 @@ function flashRow(pid) {
   row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash')
 }
 function refreshSalesBar() {
+  // La barre du bas suit aussi : « ‹ Comptage » disparaît à la 1re vente et revient si toutes sont annulées.
+  if (ui.view === 'main' && !ui.done && S.day.phase === 'sell') $('#actions').innerHTML = actionsHtml();
   const bar = $('.salesbar b'); if (!bar) return;
   const n = activeSales(S.day).length, total = sumQty(activeSales(S.day));
   bar.textContent = n ? `${n} vente${n > 1 ? 's' : ''} · ${fmt(total)} article${total > 1 ? 's' : ''}` : 'aucune'
