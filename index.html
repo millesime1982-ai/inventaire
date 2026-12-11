@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
 /* =====================================================================
-   INVENTAIRE — version 3 (Compter → Vendre → Clôturer)
+   INVENTAIRE — version 3 (Compter → Vendre → Index)
    Données enregistrées sur la tablette sous la clé « inventaire-v3 ».
    L'ancienne version (V200) n'est jamais modifiée : elle sert seulement
    de source pour l'import au premier lancement.
@@ -689,7 +689,7 @@ function step(dir) {
    INTERFACE
    ===================================================================== */
 const ui = {view: 'main', cat: '', q: '', done: null};
-const PHASES = [['count', 'Compter'], ['sell', 'Vendre'], ['close', 'Clôturer']];
+const PHASES = [['count', 'Compter'], ['sell', 'Vendre'], ['close', 'Index']];
 
 function render() {
   $('#date').textContent = fmtDate(S.day.date);
@@ -790,7 +790,7 @@ function sellHtml() {
   ${list.length ? list.map(sellRowHtml).join('') : '<div class="empty">Aucun article trouvé</div>'}</div>`
 }
 
-/* ---------- ③ Clôturer ---------- */
+/* ---------- ③ Index ---------- */
 function pumpRowHtml(p) {
   const s = pumpOf(p);
   let lit = '<span>—</span>';
