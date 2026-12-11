@@ -60,8 +60,6 @@ header{position:sticky;top:0;z-index:40;background:var(--page);border-bottom:1px
 .recvbtn .ig{background:var(--green)}
 .recvbtn .ir{background:var(--red);margin-left:-6px;box-shadow:0 0 0 2px var(--navy)}
 .recvbtn:active{opacity:.85}
-.banner{max-width:900px;margin:0 auto 8px;padding:0 14px}
-.banner div{background:var(--amber-bg);border:1px solid #f0d9a8;color:#6b4b00;border-radius:10px;padding:9px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
 
 /* ---------- Au-dessus de la liste : astuce, recherche, catégories ---------- */
 .search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;height:46px;margin-top:10px}
@@ -342,7 +340,6 @@ body.dock-open #dock{display:block}
     <button class="icon" id="btnAdmin" aria-label="Administration" style="font-size:20px">⚙</button>
   </div>
   <nav class="steps" id="steps"></nav>
-  <div class="banner" id="banner" hidden></div>
 </header>
 <main class="wrap" id="main"></main>
 <div class="actionbar" id="actionbar"><div class="in" id="actions"></div></div>
@@ -697,7 +694,6 @@ const PHASES = [['count', 'Compter'], ['sell', 'Vendre'], ['close', 'Clôturer']
 function render() {
   $('#date').textContent = fmtDate(S.day.date);
   renderSteps();
-  renderBanner();
   renderKpis();
   const main = $('#main');
   const win = ui.view === 'reception';
@@ -738,13 +734,6 @@ function renderKpis() {
 function renderSteps() {
   const cur = PHASES.findIndex(p => p[0] === S.day.phase);
   $('#steps').innerHTML = PHASES.map(([k, label], i) => `<button class="step ${i === cur ? 'on' : i < cur ? 'done' : ''}" data-phase="${k}"><b>${i < cur ? '✓' : i + 1}</b>${label}</button>`).join('')
-}
-function renderBanner() {
-  const b = $('#banner');
-  if (S.day.date !== todayStr() && !ui.done && ui.view === 'main') {
-    b.hidden = false;
-    b.innerHTML = `<div><span>La journée du <b>${fmtDate(S.day.date)}</b> n'est pas terminée.</span><button class="btn" data-act="goclose">Clôturer</button></div>`
-  } else b.hidden = true
 }
 
 /* ---------- Filtres et recherche ---------- */
@@ -952,7 +941,6 @@ document.addEventListener('click', e => {
     if (a === 'tocount') return goPhase('count');
     if (a === 'toclose') return goPhase('close');
     if (a === 'tosell2') return goPhase('sell');
-    if (a === 'goclose') return goPhase('close');
     if (a === 'finish') return finishDay();
     if (a === 'newday') { ui.done = null; ui.cat = ''; ui.q = ''; render(); scrollTo({top: 0}); return }
     if (a === 'reprint') { const h = S.history[0]; if (h) printReport(h); return }
@@ -1117,6 +1105,41 @@ function moveLog(pid) {
 }
 
 /* ---------- Fin de journée ---------- */
+// Archive la journée en cours : les stocks du soir et les index saisis deviennent ceux de départ,
+// puis une nouvelle journée commence à la date du jour.
+function archiveDay(auto) {
+  const archive = {date: S.day.date, closedAt: new Date().toISOString(), ...(auto ? {auto: true} : {}), day: clone(S.day), products: clone(S.products)};
+  S.history = [archive, ...S.history.filter(h => h.date !== archive.date)].slice(0, KEEP_DAYS);
+  for (const p of S.products) {
+    if (p.kind === 'pump') { const s = pumpOf(p, archive.day); if (s.status === 'ok') p.prev = s.val }
+    else p.prev = Math.max(0, stockOf(p, archive.day).current)
+  }
+  S.day = blankDay(dayAfter(archive.date));
+  save();
+  return archive
+}
+// La journée suivante : le lendemain de la journée clôturée (clôture le soir), ou aujourd'hui si elle est plus ancienne.
+function dayAfter(date) {
+  const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + 1);
+  const next = todayStr(d), today = todayStr();
+  return next > today ? next : today
+}
+const dayIsEmpty = d => !Object.values(d.counts).some(has) && !Object.values(d.pumps).some(has) && !d.moves.some(m => !m.deleted) && !d.sales.some(x => !x.deleted);
+// Clôture automatique : si la journée en cours date d'un jour précédent (pas clôturée le soir),
+// elle est archivée telle quelle dès l'ouverture de l'appli ou au passage de minuit.
+// Une journée sans aucune saisie est simplement remplacée par celle du jour.
+function autoClose() {
+  if (S.day.date >= todayStr()) return;
+  closeDock(); hideUndo();
+  ui.view = 'main'; ui.recv = null; ui.cat = ''; ui.q = ''; ui.done = null;
+  if (dayIsEmpty(S.day)) { S.day = blankDay(todayStr()); save(); render(); return }
+  const missing = pumpList().filter(p => pumpOf(p).status !== 'ok').length;
+  const a = archiveDay(true);
+  render(); scrollTo({top: 0});
+  try { downloadBackup() } catch {}
+  modal({title: 'Journée clôturée automatiquement', body: `<p>La journée du <b>${fmtDate(a.date)}</b> n’avait pas été clôturée : elle a été archivée telle quelle, et une sauvegarde a été téléchargée.</p>${missing ? `<p>${missing} index de pompe n’avaient pas été saisis : ils gardent leur ancien index.</p>` : ''}<p>La journée du <b>${fmtDate(S.day.date)}</b> commence.</p>`,
+    actions: [{label: '🖨 Imprimer', value: 'print'}, {label: 'OK', value: 'ok', cls: 'pri'}]}).then(r => { if (r === 'print') printReport(a) })
+}
 async function finishDay() {
   closeDock();
   const pumps = pumpList();
@@ -1133,14 +1156,7 @@ async function finishDay() {
   }
   if (!await confirmBox('Terminer la journée ?', `La journée du <b>${fmtDate(S.day.date)}</b> sera archivée et imprimée, et une sauvegarde sera téléchargée. Les stocks du soir deviendront les stocks de départ de demain.`, '✓ Terminer et imprimer')) return;
   hideUndo();
-  const archive = {date: S.day.date, closedAt: new Date().toISOString(), day: clone(S.day), products: clone(S.products)};
-  S.history = [archive, ...S.history.filter(h => h.date !== archive.date)].slice(0, KEEP_DAYS);
-  for (const p of S.products) {
-    if (p.kind === 'pump') { const s = pumpOf(p, archive.day); if (s.val !== null) p.prev = s.val }
-    else p.prev = Math.max(0, stockOf(p, archive.day).current)
-  }
-  S.day = blankDay(todayStr());
-  save();
+  const archive = archiveDay(false);
   ui.done = archive.date; ui.cat = ''; ui.q = '';
   render(); scrollTo({top: 0});
   try { downloadBackup() } catch {}
@@ -1248,7 +1264,7 @@ function adminHtml() {
   if (ui.view === 'admin-cats') {
     return back('adm-home', 'Administration') + `<div class="menu">${S.categories.map((c, i, arr) => `<div class="prow"><button class="mv" data-act="adm-cup" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mv" data-act="adm-cdown" data-i="${i}" ${i === arr.length - 1 ? 'disabled' : ''}>↓</button><span class="pn"><b>${esc(c)}</b><small>${stocks().filter(p => p.cat === c).length} articles</small></span><button class="btn" data-act="adm-cedit" data-i="${i}">Renommer</button></div>`).join('')}</div><button class="btn pri" style="margin-top:8px" data-act="adm-cadd">+ Ajouter une catégorie</button>`
   }
-  return back('adm-home', 'Administration') + `<div class="menu">${S.history.length ? S.history.map((h, i) => `<div class="prow" style="grid-template-columns:1fr auto auto"><span class="pn"><b>${fmtDate(h.date)}</b><small>Terminée à ${clock(h.closedAt)}</small></span><button class="btn" data-act="adm-hview" data-i="${i}">Voir</button><button class="btn" data-act="adm-hprint" data-i="${i}">Imprimer</button></div>`).join('') : '<div class="empty">Aucune journée terminée pour l’instant.</div>'}</div>`
+  return back('adm-home', 'Administration') + `<div class="menu">${S.history.length ? S.history.map((h, i) => `<div class="prow" style="grid-template-columns:1fr auto auto"><span class="pn"><b>${fmtDate(h.date)}</b><small>${h.auto ? 'Clôturée automatiquement à ' : 'Terminée à '}${clock(h.closedAt)}</small></span><button class="btn" data-act="adm-hview" data-i="${i}">Voir</button><button class="btn" data-act="adm-hprint" data-i="${i}">Imprimer</button></div>`).join('') : '<div class="empty">Aucune journée terminée pour l’instant.</div>'}</div>`
 }
 function swapPos(a, b) { const t = a.pos; a.pos = b.pos; b.pos = t }
 async function adminAction(a, el) {
@@ -1318,6 +1334,9 @@ async function editProduct(id) {
    DÉMARRAGE
    ===================================================================== */
 render();
+if (!firstRun) autoClose();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoClose() });
+setInterval(autoClose, 60000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').then(r => r.update()).catch(() => {});
 if (firstRun) {
   const cur = readCurrent();
