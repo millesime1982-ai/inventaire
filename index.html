@@ -54,9 +54,10 @@ header{position:sticky;top:0;z-index:40;background:var(--page);border-bottom:1px
 .kpis{display:flex;gap:6px}
 .kpi{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;line-height:1;background:#fff;border:1px solid var(--line);border-radius:17px;font-size:13px;color:var(--muted);white-space:nowrap}
 .kpi b{font-size:17px;font-weight:700;color:var(--navy)}
-/* Bouton Ajout / Retrait : bouton flottant en bas à droite, au-dessus de la barre d'action.
+/* Bouton Ajout / Retrait : bouton flottant en bas à GAUCHE, au-dessus de la barre d'action
+   (à droite il cachait les boutons de vente −1 / −2 / Autre et les cases « Compté »).
    Une bulle marine avec un rond vert et un rond rouge. Caché quand le pavé ou la fenêtre Réception est ouvert. */
-.recvbtn{position:fixed;z-index:35;right:max(14px,calc(50% - 450px + 14px));bottom:calc(88px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:9px;height:54px;padding:0 20px 0 10px;border:0;border-radius:27px;background:var(--navy);color:#fff;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(15,26,61,.35)}
+.recvbtn{position:fixed;z-index:35;left:max(14px,calc(50% - 450px + 14px));bottom:calc(88px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:9px;height:54px;padding:0 20px 0 10px;border:0;border-radius:27px;background:var(--navy);color:#fff;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(15,26,61,.35)}
 .recvbtn i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:19px;line-height:1}
 .recvbtn .ig{background:var(--green)}
 .recvbtn .ir{background:var(--red);margin-left:-8px;box-shadow:0 0 0 2px var(--navy)}
@@ -92,7 +93,7 @@ body.has-fab:not(.dock-open) .undo{bottom:154px}
 .row.sel{background:var(--soft)!important}
 .row.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy)}
 .cols-count{grid-template-columns:minmax(0,1fr) 132px 76px}
-.cols-sell{grid-template-columns:minmax(0,1fr) 104px 290px}
+.cols-sell{grid-template-columns:minmax(0,1fr) 104px 150px}
 .cols-recv{grid-template-columns:minmax(0,1fr) 120px 140px}
 .cols-pump{grid-template-columns:96px minmax(0,1fr) 190px 110px}
 .name{min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px 0}
@@ -119,6 +120,13 @@ body.has-fab:not(.dock-open) .undo{bottom:154px}
 .sellbtns button{height:46px;min-width:56px;border-radius:10px;border:1.5px solid var(--red-line);background:var(--red-bg);color:var(--red);font-size:18px;font-weight:700}
 .sellbtns button.more{min-width:84px;border-color:var(--line);background:#fff;color:var(--navy);font-size:16px}
 .sellbtns button:active{transform:scale(.94)}
+/* Un seul bouton « Vendre » par ligne : il ouvre la fenêtre de vente (raccourcis 1 · 2 · 5 · 10 + pavé) */
+.sellbtns button.vend{width:100%;min-width:0;font-size:17px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 6px}
+.quick button{height:60px;border-radius:12px;border:1.5px solid var(--red-line);background:var(--red-bg);color:var(--red);font-size:24px;font-weight:700}
+.quick button:active{transform:scale(.95)}
+.quick button:disabled{opacity:.35}
+.qsep{text-align:center;font-size:13px;color:var(--muted);margin:10px 0 8px}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 .section-title{margin:22px 2px 8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 /* Confirmation visuelle d'une vente */
@@ -291,7 +299,7 @@ body.dock-open #dock{display:block}
 /* ---------- Petits écrans ---------- */
 @media(max-width:640px){
   .cols-count{grid-template-columns:minmax(0,1fr) 92px 50px}
-  .cols-sell{grid-template-columns:minmax(0,1fr) 64px 206px}
+  .cols-sell{grid-template-columns:minmax(0,1fr) 64px 110px}
   .cols-recv{grid-template-columns:minmax(0,1fr) 76px 100px}
   .cols-pump{grid-template-columns:70px minmax(0,1fr) 128px 76px}
   .cell{width:88px;font-size:18px}
@@ -779,14 +787,15 @@ function countHtml() {
 }
 
 /* ---------- ② Vendre ---------- */
-// Boutons rapides : les pellets se vendent souvent par 5 ou 10.
-const quickQty = p => isPelletProduct(p) ? [1, 5, 10] : [1, 2];
+// Un seul bouton « Vendre » par ligne (toucher la ligne fait pareil) : il ouvre la fenêtre de vente
+// avec les raccourcis 1 · 2 · 5 · 10 (vente immédiate) et le pavé pour une autre quantité.
+const QUICK_QTY = [1, 2, 5, 10];
 function sellRowHtml(p) {
   const s = stockOf(p), note = moveNote({totalIn: s.inS, totalOut: s.outS}, p.id);
   return `<div class="row cols-sell ${s.sales ? 'has-sales' : ''}" data-row="${esc(p.id)}">
     <div class="name"><div class="nm"><b>${esc(p.name)}</b>${note}</div>${s.sales ? `<small><span class="sbadge" data-act="salelog" data-pid="${esc(p.id)}">✓ ${fmt(s.sales)} vendu${s.sales > 1 ? 's' : ''}</span></small>` : ''}</div>
     <span class="pill num">${fmt(s.current)}</span>
-    <div class="sellbtns">${quickQty(p).map(q => `<button data-act="sell" data-q="${q}">−${q}</button>`).join('')}<button class="more" data-act="sellN">Autre</button></div>
+    <div class="sellbtns"><button class="vend" data-act="sellN">Vendre</button></div>
   </div>`
 }
 function sellHtml() {
@@ -828,7 +837,7 @@ function applyMove(m, sign = 1) {
   S.day.counts[m.pid] = Math.max(0, num(S.day.counts[m.pid]) + d)
 }
 // Réceptions et retraits dans une fenêtre flottante, ouverte par le bouton flottant « Ajout / Retrait »
-// en bas à droite (mode Ajout ; on bascule sur Retrait dans la fenêtre), sur la catégorie affichée. La liste reste derrière et on la retrouve telle quelle.
+// en bas à gauche (mode Ajout ; on bascule sur Retrait dans la fenêtre), sur la catégorie affichée. La liste reste derrière et on la retrouve telle quelle.
 function openReception(kind) {
   closeDock(); hideUndo();
   ui.recv = {kind, qty: {}, back: {cat: ui.cat, q: ui.q}}; ui.view = 'reception'; ui.q = '';
@@ -906,7 +915,7 @@ async function cancelReception() {
 function actionsHtml() {
   const ph = S.day.phase;
   if (ph === 'count') return `<button class="big" data-act="tosell">Comptage terminé — passer aux ventes ›</button>`;
-  if (ph === 'sell') return `<button class="big ghost" data-act="tocount">‹ Comptage</button><button class="big" data-act="toclose">Passer à la clôture ›</button>`;
+  if (ph === 'sell') return `<button class="big ghost" data-act="tocount">‹ Comptage</button><button class="big" data-act="toclose">Passer à l’index ›</button>`;
   return `<button class="big ghost" data-act="tosell2">‹ Ventes</button><button class="big" data-act="finish">✓ Terminer la journée</button>`
 }
 
@@ -955,7 +964,9 @@ document.addEventListener('click', e => {
     return adminAction(a, act)
   }
   // Toucher une ligne en phase de comptage = compter cet article.
-  if (row && row.dataset.input && (ui.view === 'main' || ui.view === 'reception')) openDock(row.dataset.row, row.dataset.input)
+  if (row && row.dataset.input && (ui.view === 'main' || ui.view === 'reception')) return openDock(row.dataset.row, row.dataset.input);
+  // Toucher une ligne en phase de vente = ouvrir la fenêtre de vente.
+  if (row && ui.view === 'main' && !ui.done && S.day.phase === 'sell') sellDialog(row.dataset.row)
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') {
@@ -1060,11 +1071,13 @@ function saleLog(pid = null) {
     })
   }})
 }
-// Fenêtre « Autre quantité » pour une vente.
+// Fenêtre de vente : raccourcis 1 · 2 · 5 · 10 (un appui = vendu), ou pavé pour une autre quantité.
 function sellDialog(pid) {
   const p = prod(pid);
   let pad;
-  modal({title: 'Vente — ' + p.name, actions: [], body: `<div class="qty num empty" id="qv">Quantité</div><div class="hint" id="qh"></div><div class="pad pad-mini" id="qpad"></div><button class="go" id="qgo">Valider la vente</button>`,
+  const cur = stockOf(p).current;
+  modal({title: 'Vente — ' + p.name, actions: [], body: `<div class="quick">${QUICK_QTY.map(q => `<button type="button" data-quick="${q}" ${q > cur ? 'disabled' : ''}>−${q}</button>`).join('')}</div>
+    <div class="qsep">ou une autre quantité</div><div class="qty num empty" id="qv">Quantité</div><div class="hint" id="qh"></div><div class="pad pad-mini" id="qpad"></div><button class="go" id="qgo">Valider la vente</button>`,
     onOpen: (dlg, close) => {
       const refresh = () => {
         const v = pad.value() || 0, e = pad.expr, c = stockOf(p).current, qv = dlg.querySelector('#qv');
@@ -1075,6 +1088,7 @@ function sellDialog(pid) {
       };
       pad = new Pad(dlg.querySelector('#qpad'), ['7','8','9','4','5','6','1','2','3','*','0','bs'], {onInput: refresh});
       dlg.querySelector('#qgo').addEventListener('click', () => { const v = pad.value(); if (v > 0) { close(true); sell(pid, v) } });
+      dlg.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => { close(true); sell(pid, num(b.dataset.quick)) }));
       refresh()
     }})
 }
