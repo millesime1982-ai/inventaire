@@ -1269,15 +1269,12 @@ function adminHtml() {
   const back = (to, label) => `<div class="admin-nav"><button class="back" data-act="${to}">‹ ${label}</button><h2>${ui.view === 'admin' ? 'Administration' : ui.view === 'admin-products' ? 'Articles' : ui.view === 'admin-cats' ? 'Catégories' : 'Historique'}</h2></div>`;
   const item = (act, ic, title, sub) => `<button data-act="${act}"><span class="ic">${ic}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="ch">›</span></button>`;
   if (ui.view === 'admin') {
-    const cur = readCurrent();
     return back('adm-close', 'Inventaire') + `
     <div class="section-title">Journée</div><div class="menu">${item('adm-history', '📅', 'Historique', 'Voir ou réimprimer les jours terminés')}</div>
     <div class="section-title">Articles</div><div class="menu">${item('adm-products', '📦', 'Articles et ordre de parcours', 'Ajouter, modifier, ranger dans l’ordre du magasin')}${item('adm-cats', '🏷️', 'Catégories', 'Ajouter, renommer, ordonner')}</div>
     <div class="section-title">Données</div><div class="menu">
-      ${cur ? item('adm-import-current', '⤵️', 'Importer depuis l’ancienne version', 'Articles, catégories, stocks et index — sans la modifier') : ''}
-      ${item('adm-import-file', '📂', 'Restaurer une sauvegarde', 'Fichier .json de cette version ou de l’ancienne')}
-      ${item('adm-backup', '💾', 'Télécharger une sauvegarde', S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleString('fr-BE', {dateStyle: 'short', timeStyle: 'short'}) : 'Aucune sauvegarde pour l’instant')}
-      ${navigator.canShare ? item('adm-share', '📤', 'Envoyer une sauvegarde', 'Vers Google Drive, e-mail, WhatsApp…') : ''}
+      ${item('adm-backup', '💾', 'Sauvegarder', 'Envoyer une copie vers Drive, e-mail, WhatsApp…' + (S.lastBackup ? ' · dernière : ' + new Date(S.lastBackup).toLocaleString('fr-BE', {dateStyle: 'short', timeStyle: 'short'}) : ''))}
+      ${item('adm-import-file', '📂', 'Restaurer une sauvegarde', 'Remettre l’inventaire tel qu’il était dans une sauvegarde')}
     </div><input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
     <p style="color:var(--muted);font-size:13px;margin:16px 4px">Inventaire — version 3</p>`
   }
@@ -1302,9 +1299,7 @@ async function adminAction(a, el) {
   if (a === 'adm-history') return go('admin-history');
   if (a === 'adm-products') return go('admin-products');
   if (a === 'adm-cats') return go('admin-cats');
-  if (a === 'adm-backup') { downloadBackup(); toast('Sauvegarde téléchargée'); return render() }
-  if (a === 'adm-share') return shareBackup();
-  if (a === 'adm-import-current') return importFrom(readCurrent(), 'l’ancienne version');
+  if (a === 'adm-backup') return shareBackup().then(render);
   if (a === 'adm-import-file') { const f = $('#fileIn'); f.onchange = async () => { const file = f.files[0]; if (!file) return; try { importFrom(JSON.parse(await file.text()), 'ce fichier') } catch { alertBox('Import impossible', 'Le fichier est illisible.') } f.value = '' }; f.click(); return }
   if (a === 'adm-up' || a === 'adm-down') {
     const p = prod(el.dataset.id), list = S.products.filter(x => x.kind === p.kind).sort(byPos), i = list.indexOf(p), o = list[i + (a === 'adm-up' ? -1 : 1)];
