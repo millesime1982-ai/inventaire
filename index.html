@@ -116,12 +116,9 @@ body.has-fab:not(.dock-open) .undo{bottom:154px}
 .sold{text-align:center;font-size:21px;font-weight:700}
 .sold.warn{color:var(--amber);font-size:16px}
 .after{text-align:center;font-size:16px;font-weight:600;color:var(--muted)}
-.sellbtns{display:flex;gap:8px;justify-content:flex-end}
-.sellbtns button{height:46px;min-width:56px;border-radius:10px;border:1.5px solid var(--red-line);background:var(--red-bg);color:var(--red);font-size:18px;font-weight:700}
-.sellbtns button.more{min-width:84px;border-color:var(--line);background:#fff;color:var(--navy);font-size:16px}
-.sellbtns button:active{transform:scale(.94)}
+.vend{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--red-line);background:var(--red-bg);color:var(--red);font-size:17px;font-weight:700}
+.vend:active{transform:scale(.94)}
 /* Un seul bouton « Vendre » par ligne : il ouvre la fenêtre de vente (raccourcis 1 · 2 · 5 · 10 + pavé) */
-.sellbtns button.vend{width:100%;min-width:0;font-size:17px}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 6px}
 .quick button{height:60px;border-radius:12px;border:1.5px solid var(--red-line);background:var(--red-bg);color:var(--red);font-size:24px;font-weight:700}
 .quick button:active{transform:scale(.95)}
@@ -155,21 +152,13 @@ body.has-fab:not(.dock-open) .undo{bottom:154px}
 body.recv-open{overflow:hidden}
 body.recv-open #recvLayer{display:block}
 .recv-win{position:absolute;left:50%;transform:translateX(-50%);width:min(780px,calc(100% - 20px));top:calc(10px + env(safe-area-inset-top));bottom:calc(var(--dock-h,0px) + 10px);display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:var(--page);box-shadow:0 18px 48px rgba(15,26,61,.3)}
-.recv-win.in{--page:#e9f6ee}
-.recv-win.out{--page:#fdeeec}
-.recv-win.in .head{background:#cfeedd;color:#0e5434}
-.recv-win.out .head{background:#f8d5cf;color:#7a1a10}
-.recv-win.in .sheet{border-color:var(--green-line)}
-.recv-win.out .sheet{border-color:var(--red-line)}
 .rw-top{flex:0 0 auto;padding:0 14px}
 .rw-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 14px}
 .rw-list .head{top:0}
 .rw-top .filters{position:static;margin:0 -14px}
 .rw-foot{flex:0 0 auto;display:flex;padding:10px 14px 12px;border-top:1px solid var(--line)}
 body.dock-open .rw-foot{display:none}
-.mode-banner{display:flex;align-items:center;gap:12px;margin:0 -14px 10px;padding:10px 14px;color:#fff}
-.mode-banner.in{background:var(--green)}
-.mode-banner.out{background:var(--red)}
+.mode-banner{display:flex;align-items:center;gap:12px;margin:0 -14px 10px;padding:10px 14px;color:#fff;background:var(--navy)}
 .mb-title{flex:1;min-width:0;font-size:17px;font-weight:700;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb-back{flex:0 0 auto;height:40px;padding:0 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:700}
 
@@ -180,8 +169,6 @@ body.dock-open .rw-foot{display:none}
 .big:active{background:var(--navy-2)}
 .big.ghost{flex:0 0 auto;padding:0 18px;background:#fff;color:var(--navy);border:1.5px solid var(--line)}
 .big.ghost:active{background:var(--soft)}
-.big.recv-go.in{background:var(--green)}
-.big.recv-go.out{background:var(--red)}
 .big:disabled{opacity:.5}
 body.dock-open .actionbar{display:none}
 
@@ -193,9 +180,7 @@ body.dock-open #dock{display:block}
 .dock-top .lbl{flex:1;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock-top .scr{font-size:24px;font-weight:700;min-width:60px;text-align:right}
 .dock-top .scr small{display:block;font-size:12px;font-weight:600;color:var(--navy);text-align:right}
-.dock-go{display:block;width:100%;height:50px;margin:0 0 8px;border:0;border-radius:11px;color:#fff;font-size:16px;font-weight:700}
-.dock-go.in{background:var(--green)}
-.dock-go.out{background:var(--red)}
+.dock-go{display:block;width:100%;height:50px;margin:0 0 8px;border:0;border-radius:11px;background:var(--navy);color:#fff;font-size:16px;font-weight:700}
 .dock-go:disabled{opacity:.45}
 .x{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--muted);font-size:17px}
 .pad{display:grid;gap:7px}
@@ -212,6 +197,11 @@ body.dock-open #dock{display:block}
 .pad-full [data-k="1"]{grid-area:3/1}.pad-full [data-k="2"]{grid-area:3/2}.pad-full [data-k="3"]{grid-area:3/3}
 .pad-full [data-k="0"]{grid-area:4/1/5/3}.pad-full [data-k="="]{grid-area:4/3/5/5}
 .pad-full [data-k="*"]{grid-area:1/4}.pad-full [data-k="-"]{grid-area:2/4}.pad-full [data-k="+"]{grid-area:3/4}
+.pad-full [data-k="add"]{grid-area:3/5}.pad-full [data-k="rem"]{grid-area:4/5}
+/* Ajout / Retrait : « ＋ Ajout » et « − Retrait » remplacent « Suivant » sur le pavé */
+.pad .add{background:var(--green);border-color:var(--green);color:#fff;font-size:18px;white-space:nowrap}
+.pad .rem{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;white-space:nowrap}
+#dock:not(.recv) [data-k="add"],#dock:not(.recv) [data-k="rem"],#dock.recv [data-k="enter"]{display:none}
 .pad-full [data-k="bs"]{grid-area:1/5}.pad-full [data-k="prev"]{grid-area:2/5}.pad-full [data-k="enter"]{grid-area:3/5/5/6;height:auto}
 .pad-mini{grid-template-columns:repeat(3,1fr)}
 .pad-mini button{height:50px}
@@ -232,10 +222,6 @@ body.dock-open #dock{display:block}
 .btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
 .btn.danger{color:var(--red);border-color:var(--red-line)}
 .btn:disabled{opacity:.45}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:12px;padding:3px;background:var(--bg);margin:4px 0 12px}
-.seg button{height:42px;border:0;border-radius:9px;background:transparent;font-weight:700;color:var(--muted)}
-.seg button.in.on{background:var(--green);color:#fff}
-.seg button.out.on{background:var(--red);color:#fff}
 .qty{height:60px;border:2px solid var(--line);border-radius:12px;display:grid;place-items:center;font-size:32px;font-weight:700}
 .qty.empty{color:#a3b1bf;font-size:16px;font-weight:600}
 .hint{text-align:center;font-size:14px;color:var(--muted);min-height:22px;margin:6px 0 8px}
@@ -299,14 +285,13 @@ body.dock-open #dock{display:block}
 /* ---------- Petits écrans ---------- */
 @media(max-width:640px){
   .cols-count{grid-template-columns:minmax(0,1fr) 92px 50px}
+  .pad .add,.pad .rem{font-size:15px}
   .cols-sell{grid-template-columns:minmax(0,1fr) 64px 110px}
   .cols-recv{grid-template-columns:minmax(0,1fr) 76px 100px}
   .cols-pump{grid-template-columns:70px minmax(0,1fr) 128px 76px}
   .cell{width:88px;font-size:18px}
   .pill{min-width:62px;font-size:16px;height:36px}
-  .sellbtns{gap:5px}
-  .sellbtns button{min-width:44px;height:42px;font-size:16px}
-  .sellbtns button.more{min-width:60px;font-size:14px}
+  .vend{height:42px;font-size:15px}
   .step{font-size:13px}
   .top{gap:6px}
   .top h1{font-size:19px}
@@ -577,8 +562,8 @@ const prettyExpr = e => String(e || '').replace(/\*/g, ' × ').replace(/\+/g, ' 
 class Pad {
   constructor(el, keys, handlers) {
     this.el = el; this.h = handlers; this.expr = ''; this.fresh = true;
-    const label = {bs: '⌫', prev: '‹ Préc.', enter: 'Suivant ›', '*': '×', '-': '−'};
-    const cls = k => /^[+\-*=]$/.test(k) ? 'op' : k === 'bs' ? 'bs' : k === 'prev' ? 'nav' : k === 'enter' ? 'ok' : '';
+    const label = {bs: '⌫', prev: '‹ Préc.', enter: 'Suivant ›', add: '＋ Ajout', rem: '− Retrait', '*': '×', '-': '−'};
+    const cls = k => /^[+\-*=]$/.test(k) ? 'op' : k === 'bs' ? 'bs' : k === 'prev' ? 'nav' : k === 'enter' ? 'ok' : k === 'add' || k === 'rem' ? k : '';
     el.innerHTML = keys.map(k => `<button type="button" class="${cls(k)}" data-k="${k}">${label[k] || k}</button>`).join('');
     let timer = null, long = false;
     el.addEventListener('pointerdown', e => {
@@ -609,6 +594,7 @@ class Pad {
       this.expr = this.fresh ? '' : this.expr.slice(0, -1); this.fresh = false
     } else if (k === 'prev') { return this.h.onPrev?.() }
     else if (k === 'enter') { return this.h.onEnter?.() }
+    else if (k === 'add' || k === 'rem') { return this.h.onKind?.(k === 'add' ? 'in' : 'out') }
     navigator.vibrate?.(8);
     this.changed()
   }
@@ -619,7 +605,7 @@ class Pad {
 const scope = () => ui.view === 'reception' ? $('#recvWin') : document;
 const rowEl = pid => scope().querySelector(`[data-row="${CSS.escape(pid)}"]`);
 let sel = null; // {pid, type:'count'|'pump'}
-const dockPad = new Pad($('#dockPad'), ['7','8','9','*','bs','4','5','6','-','prev','1','2','3','+','enter','0','='], {
+const dockPad = new Pad($('#dockPad'), ['7','8','9','*','bs','4','5','6','-','prev','1','2','3','+','enter','add','0','=','rem'], {
   onInput: (expr, value) => {
     if (!sel) return;
     const store = sel.type === 'pump' ? S.day.pumps : sel.type === 'recv' ? ui.recv.qty : S.day.counts;
@@ -635,7 +621,14 @@ const dockPad = new Pad($('#dockPad'), ['7','8','9','*','bs','4','5','6','-','pr
     }
     step(1)
   },
-  onPrev: () => step(-1)
+  onPrev: () => step(-1),
+  // Ajout / Retrait : la quantité tapée devient un ajout ou un retrait, puis article suivant.
+  onKind: kind => {
+    if (!sel || sel.type !== 'recv') return;
+    if (!(ui.recv.qty[sel.pid] > 0)) return toast('Tapez d’abord la quantité');
+    ui.recv.kind[sel.pid] = kind;
+    refreshRecvTotal(); updateRow(sel.pid); step(1)
+  }
 });
 function updateDockScreen() {
   if (!sel) return;
@@ -653,6 +646,7 @@ function openDock(pid, type) {
   dockPad.set(type === 'pump' ? S.day.pumps[pid] : type === 'recv' ? ui.recv.qty[pid] : S.day.counts[pid]);
   $('#dockLabel').textContent = p.name;
   $('#dockGo').hidden = type !== 'recv';
+  $('#dock').classList.toggle('recv', type === 'recv');
   if (type === 'recv') refreshRecvTotal();
   document.body.classList.add('dock-open');
   const row = rowEl(pid);
@@ -795,7 +789,7 @@ function sellRowHtml(p) {
   return `<div class="row cols-sell ${s.sales ? 'has-sales' : ''}" data-row="${esc(p.id)}">
     <div class="name"><div class="nm"><b>${esc(p.name)}</b>${note}</div>${s.sales ? `<small><span class="sbadge" data-act="salelog" data-pid="${esc(p.id)}">✓ ${fmt(s.sales)} vendu${s.sales > 1 ? 's' : ''}</span></small>` : ''}</div>
     <span class="pill num">${fmt(s.current)}</span>
-    <div class="sellbtns"><button class="vend" data-act="sellN">Vendre</button></div>
+    <button class="vend" data-act="sellN">Vendre</button>
   </div>`
 }
 function sellHtml() {
@@ -836,11 +830,13 @@ function applyMove(m, sign = 1) {
   const d = (m.kind === 'in' ? 1 : -1) * m.qty * sign;
   S.day.counts[m.pid] = Math.max(0, num(S.day.counts[m.pid]) + d)
 }
-// Réceptions et retraits dans une fenêtre flottante, ouverte par le bouton flottant « Ajout / Retrait »
-// en bas à gauche (mode Ajout ; on bascule sur Retrait dans la fenêtre), sur la catégorie affichée. La liste reste derrière et on la retrouve telle quelle.
-function openReception(kind) {
+// Ajouts et retraits dans une fenêtre flottante, ouverte par le bouton flottant « Ajout / Retrait »,
+// sur la catégorie affichée. On touche un article, on tape la quantité, puis « ＋ Ajout » ou « − Retrait »
+// sur le pavé : ajouts et retraits se mélangent librement, un seul « Valider » enregistre tout.
+// La liste reste derrière et on la retrouve telle quelle.
+function openReception() {
   closeDock(); hideUndo();
-  ui.recv = {kind, qty: {}, back: {cat: ui.cat, q: ui.q}}; ui.view = 'reception'; ui.q = '';
+  ui.recv = {qty: {}, kind: {}, back: {cat: ui.cat, q: ui.q}}; ui.view = 'reception'; ui.q = '';
   history.pushState({v: 'reception'}, ''); render()
 }
 function closeReception() {
@@ -848,63 +844,66 @@ function closeReception() {
   closeDock(); ui.view = 'main'; ui.recv = null; ui.cat = back.cat; ui.q = back.q; render()
 }
 function renderReception() {
-  const out = ui.recv.kind === 'out', list = visibleStocks(), win = $('#recvWin');
+  const list = visibleStocks(), win = $('#recvWin');
   const keep = win._cat === ui.cat ? win.querySelector('.rw-list')?.scrollTop || 0 : 0;
   win._cat = ui.cat;
-  win.className = 'recv-win ' + (out ? 'out' : 'in');
-  win.innerHTML = `<div class="rw-top">${receptionHtml()}</div>
-  <div class="rw-list"><div class="sheet"><div class="head cols-recv"><span>Article</span><span>Nouveau stock</span><span>${out ? 'Quantité retirée' : 'Quantité reçue'}</span></div>
+  win.innerHTML = `<div class="rw-top"><div class="mode-banner"><div class="mb-title">± Ajout / Retrait de marchandise</div><button class="mb-back" data-act="recv-cancel">✕ Annuler</button></div>${filtersHtml()}</div>
+  <div class="rw-list"><div class="sheet"><div class="head cols-recv"><span>Article</span><span>Nouveau stock</span><span>Quantité</span></div>
   ${list.length ? list.map(recvRowHtml).join('') : '<div class="empty">Aucun article trouvé</div>'}</div></div>
   <div class="rw-foot" id="recvFoot">${recvActionsHtml()}</div>`;
   win.querySelector('.rw-list').scrollTop = keep;
   if (sel && rowEl(sel.pid)) rowEl(sel.pid).classList.add('sel')
 }
+// Une quantité tapée sans ＋ ni − reste neutre (en attente) ; ensuite verte (+) ou rouge (−).
 function recvRowHtml(p) {
-  const q = ui.recv.qty[p.id], b = moveBase(p), out = ui.recv.kind === 'out', bad = out && q > b;
+  const q = ui.recv.qty[p.id], k = ui.recv.kind[p.id], b = moveBase(p), typed = has(q) && q > 0, out = k === 'out', bad = out && q > b;
   return `<div class="row cols-recv" data-row="${esc(p.id)}" data-input="recv">
     <div class="name"><b>${esc(p.name)}</b><small>${esc(p.cat)} · stock ${fmt(b)}</small></div>
-    <span class="after num">${has(q) && q > 0 ? (bad ? `<span class="rem">max ${fmt(b)}</span>` : `→ ${fmt(out ? b - q : b + q)}`) : ''}</span>
-    <button class="cell num ${has(q) && q > 0 ? (bad ? 'bad' : out ? 'okout' : 'ok') : ''}" data-act="recv">${has(q) && q > 0 ? (out ? '−' : '+') + fmt(q) : ''}</button>
+    <span class="after num">${typed && k ? (bad ? `<span class="rem">max ${fmt(b)}</span>` : `→ ${fmt(out ? b - q : b + q)}`) : ''}</span>
+    <button class="cell num ${typed && k ? (bad ? 'bad' : out ? 'okout' : 'ok') : ''}" data-act="recv">${typed ? (k === 'out' ? '−' : k === 'in' ? '+' : '') + fmt(q) : ''}</button>
   </div>`
 }
-function receptionHtml() {
-  const out = ui.recv.kind === 'out';
-  return `<div class="mode-banner ${out ? 'out' : 'in'}"><div class="mb-title">${out ? '↩ Retrait de marchandise' : '📦 Réception de marchandise'}</div><button class="mb-back" data-act="recv-cancel">✕ Annuler</button></div>
-  <div class="seg"><button class="in ${out ? '' : 'on'}" data-act="recv-kind" data-k="in">📦 Réception (+)</button><button class="out ${out ? 'on' : ''}" data-act="recv-kind" data-k="out">↩ Retrait (−)</button></div>
-  ${filtersHtml()}`
+function recvLines() { return Object.entries(ui.recv.qty).filter(([, q]) => q > 0).map(([pid, q]) => ({p: prod(pid), q, kind: ui.recv.kind[pid]})).filter(l => l.p) }
+// « 2 ajouts (+15) · 1 retrait (−5) »
+function recvSummary(lines) {
+  const part = (kind, word, sign) => { const l = lines.filter(x => x.kind === kind); return l.length ? `${l.length} ${word}${l.length > 1 ? 's' : ''} (${sign}${fmt(l.reduce((t, x) => t + x.q, 0))})` : '' };
+  return [part('in', 'ajout', '+'), part('out', 'retrait', '−')].filter(Boolean).join(' · ')
 }
-function recvLines() { return Object.entries(ui.recv.qty).filter(([, q]) => q > 0).map(([pid, q]) => ({p: prod(pid), q})).filter(l => l.p) }
 function recvActionsHtml() {
-  const lines = recvLines(), total = lines.reduce((s, l) => s + l.q, 0), out = ui.recv.kind === 'out';
-  return `<button class="big recv-go ${out ? 'out' : 'in'}" data-act="recv-save" ${lines.length ? '' : 'disabled'}>${lines.length ? `Valider ${out ? 'le retrait' : 'la réception'} · ${lines.length} article${lines.length > 1 ? 's' : ''} (${fmt(total)})` : out ? 'Saisissez les quantités retirées' : 'Saisissez les quantités reçues'}</button>`
+  const lines = recvLines().filter(l => l.kind);
+  return `<button class="big recv-go" data-act="recv-save" ${lines.length ? '' : 'disabled'}>${lines.length ? `✓ Valider · ${recvSummary(lines)}` : 'Touchez un article, tapez la quantité, puis ＋ ou −'}</button>`
 }
 // Le bouton Valider est aussi dans le pavé : pas besoin de le fermer pour valider.
 function refreshRecvTotal() {
   if (ui.view !== 'reception') return;
   const foot = $('#recvFoot'); if (foot) foot.innerHTML = recvActionsHtml();
-  const lines = recvLines(), total = lines.reduce((s, l) => s + l.q, 0), out = ui.recv.kind === 'out', go = $('#dockGo');
-  go.className = 'dock-go ' + (out ? 'out' : 'in');
+  const lines = recvLines().filter(l => l.kind), go = $('#dockGo');
   go.disabled = !lines.length;
-  go.textContent = lines.length ? `✓ Valider ${out ? 'le retrait' : 'la réception'} · ${lines.length} article${lines.length > 1 ? 's' : ''} (${fmt(total)})` : (out ? 'Tapez la quantité retirée' : 'Tapez la quantité reçue')
+  go.textContent = lines.length ? `✓ Valider · ${recvSummary(lines)}` : 'Tapez la quantité, puis ＋ Ajout ou − Retrait'
 }
 $('#dockGo').addEventListener('click', () => saveReception());
 async function saveReception() {
   closeDock();
-  const lines = recvLines(), out = ui.recv.kind === 'out';
+  const lines = recvLines();
   if (!lines.length) return;
-  const bad = out ? lines.filter(l => l.q > moveBase(l.p)) : [];
+  const pending = lines.filter(l => !l.kind);
+  if (pending.length) return alertBox('Ajout ou retrait ?', `Touchez l’article puis ＋ Ajout ou − Retrait pour : ${pending.map(l => esc(l.p.name)).join(', ')}.`);
+  const bad = lines.filter(l => l.kind === 'out' && l.q > moveBase(l.p));
   if (bad.length) return alertBox('Quantité trop grande', `Retrait impossible : ${bad.map(l => `${esc(l.p.name)} (max ${fmt(moveBase(l.p))})`).join(', ')}.`);
-  const ok = lines.length === 1 || await modal({title: out ? 'Valider le retrait ?' : 'Valider la réception ?', body: `<div class="mlist">${lines.map(l => `<div class="it"><span>${esc(l.p.name)}</span><b class="${out ? 'rem' : 'add'}">${out ? '−' : '+'}${fmt(l.q)}</b></div>`).join('')}</div>`,
+  const sign = l => (l.kind === 'out' ? '−' : '+') + fmt(l.q);
+  const ok = lines.length === 1 || await modal({title: 'Valider ?', body: `<div class="mlist">${lines.map(l => `<div class="it"><span>${esc(l.p.name)}</span><b class="${l.kind === 'out' ? 'rem' : 'add'}">${sign(l)}</b></div>`).join('')}</div>`,
     actions: [{label: 'Corriger', value: false}, {label: 'Valider', value: true, cls: 'pri'}]});
   if (!ok) return;
   const batch = uid(), ts = Date.now();
   for (const l of lines) {
-    const m = {id: uid(), batch, pid: l.p.id, kind: ui.recv.kind, qty: l.q, ts, phase: movePhase(), adj: S.day.phase === 'count' && has(S.day.counts[l.p.id])};
+    const m = {id: uid(), batch, pid: l.p.id, kind: l.kind, qty: l.q, ts, phase: movePhase(), adj: S.day.phase === 'count' && has(S.day.counts[l.p.id])};
     S.day.moves.push(m); applyMove(m)
   }
   save();
   closeReception();
-  offerUndo(lines.length === 1 ? `✓ ${out ? 'Retrait' : 'Réception'} : ${out ? '−' : '+'}${fmt(lines[0].q)} ${lines[0].p.name}` : `✓ ${out ? 'Retrait' : 'Réception'} enregistré${out ? '' : 'e'} : ${lines.length} articles`, () => { S.day.moves.filter(m => m.batch === batch && !m.deleted).forEach(m => applyMove(m, -1)); S.day.moves = S.day.moves.filter(m => m.batch !== batch); save(); render(); toast(out ? 'Retrait annulé' : 'Réception annulée') })
+  const one = lines.length === 1 && lines[0];
+  offerUndo(one ? `✓ ${one.kind === 'out' ? 'Retrait' : 'Ajout'} : ${sign(one)} ${one.p.name}` : `✓ Enregistré : ${recvSummary(lines)}`,
+    () => { S.day.moves.filter(m => m.batch === batch && !m.deleted).forEach(m => applyMove(m, -1)); S.day.moves = S.day.moves.filter(m => m.batch !== batch); save(); render(); toast('Saisie annulée') })
 }
 async function cancelReception() {
   if (recvLines().length && !await confirmBox('Abandonner la saisie ?', 'Les quantités tapées ne seront pas enregistrées.', 'Abandonner', 'Continuer la saisie', true)) return;
@@ -946,11 +945,9 @@ document.addEventListener('click', e => {
     if (a === 'movelog') return moveLog(act.dataset.pid);
     if (a === 'count') return openDock(pid, 'count');
     if (a === 'recv') return openDock(pid, 'recv');
-    if (a === 'recv-kind') { const keep = sel?.type === 'recv' ? sel.pid : null; ui.recv.kind = act.dataset.k; closeDock(); render(); if (keep) openDock(keep, 'recv'); return }
     if (a === 'recv-save') return saveReception();
     if (a === 'recv-cancel') return cancelReception();
     if (a === 'pump') return openDock(pid, 'pump');
-    if (a === 'sell') return sell(pid, num(act.dataset.q));
     if (a === 'sellN') return sellDialog(pid);
     if (a === 'salelog') return saleLog(act.dataset.pid || null);
     if (a === 'clearq') { ui.q = ''; render(); scope().querySelector('#q')?.focus(); return }
@@ -981,7 +978,7 @@ document.addEventListener('input', e => {
     e.target.setSelectionRange(pos, pos)
   }
 });
-$('#btnRecv').addEventListener('click', () => openReception('in'));
+$('#btnRecv').addEventListener('click', () => openReception());
 $('#btnAdmin').addEventListener('click', () => { closeDock(); hideUndo(); ui.view = ui.view === 'main' ? 'admin' : 'main'; history.pushState({v: ui.view}, ''); render(); scrollTo({top: 0}) });
 addEventListener('popstate', () => { if (ui.view === 'reception') { closeReception(); return } if (ui.view !== 'main') { ui.view = ui.view.startsWith('admin-') ? 'admin' : 'main'; render() } });
 
