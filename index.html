@@ -1235,11 +1235,15 @@ function downloadBackup() {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
   S.lastBackup = new Date().toISOString(); save()
 }
+// Partage (Drive, e-mail, WhatsApp…). Android refuse de partager un fichier .json :
+// la sauvegarde part donc en .txt (même contenu), que « Restaurer une sauvegarde » accepte aussi.
 async function shareBackup() {
-  const f = backupFile();
-  if (navigator.canShare && navigator.canShare({files: [f]})) {
-    try { await navigator.share({files: [f], title: 'Sauvegarde inventaire'}); S.lastBackup = new Date().toISOString(); save() } catch {}
-  } else { downloadBackup(); toast('Sauvegarde téléchargée') }
+  const f = new File([JSON.stringify(S, null, 1)], `inventaire-${todayStr()}.txt`, {type: 'text/plain'});
+  if (navigator.canShare?.({files: [f]})) {
+    try { await navigator.share({files: [f], title: 'Sauvegarde inventaire'}); S.lastBackup = new Date().toISOString(); save(); return }
+    catch (e) { if (e.name === 'AbortError') return }
+  }
+  downloadBackup(); toast('Partage impossible : sauvegarde téléchargée dans Téléchargements')
 }
 // Import : ancienne version (format V200) ou sauvegarde de cette version. La source n'est jamais modifiée.
 function fromCurrentFormat(raw) {
@@ -1274,7 +1278,7 @@ function adminHtml() {
       ${item('adm-import-file', '📂', 'Restaurer une sauvegarde', 'Fichier .json de cette version ou de l’ancienne')}
       ${item('adm-backup', '💾', 'Télécharger une sauvegarde', S.lastBackup ? 'Dernière : ' + new Date(S.lastBackup).toLocaleString('fr-BE', {dateStyle: 'short', timeStyle: 'short'}) : 'Aucune sauvegarde pour l’instant')}
       ${navigator.canShare ? item('adm-share', '📤', 'Envoyer une sauvegarde', 'Vers Google Drive, e-mail, WhatsApp…') : ''}
-    </div><input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div><input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
     <p style="color:var(--muted);font-size:13px;margin:16px 4px">Inventaire — version 3</p>`
   }
   if (ui.view === 'admin-products') {
